@@ -1,19 +1,19 @@
-# Infinity Rumble (Swift)
+# Infinity Rumble — Apple (Swift)
 
-Native **iOS / iPadOS** client in **SwiftUI + SpriteKit** with Apple **Liquid Glass** (iOS 26+).
+Native **iOS / iPadOS** client. Same game features as the Android/Python repo, implemented with **Apple frameworks only**.
 
-## Features
-- Home · Freunde · Einstellungen · Play-Setup · Arena
-- Liquid Glass: Regular / Clear / Off · Tint · Interactive
-- Account (Vorname + Nachname), Friends +/−, QR (Core Image)
-- Ball customizer: Face + Pattern (Teamfarbe fixed)
-- Auto-Focus · Auto-Shoot · Tracers · Joystick size · Dual camera
-- Modes: Boxkampf · Block · Farbkampf (infection)
-- Theme System / Light / Dark · DE / EN
-- Reduce Motion / Reduce Transparency aware
+| Area | Apple API |
+|------|-----------|
+| UI | SwiftUI |
+| Liquid Glass | `glassEffect`, `Glass`, `GlassEffectContainer` (iOS 26+) |
+| Fallback glass | `Material.ultraThin` |
+| QR generate | Core Image `CIFilter.qrCodeGenerator` |
+| QR scan | AVFoundation + Vision |
+| Arena | SpriteKit |
+| Storage | UserDefaults / Codable |
+| Multiplayer | URLSessionWebSocketTask |
+| Haptics | UIImpactFeedbackGenerator |
 
-## Requirements
-Xcode 26+ · iOS 26 SDK for real Liquid Glass (Material fallback otherwise)
+**Not available from Apple:** continuous Liquid Glass opacity/blur slider — only `.regular` / `.clear` / off + tint + interactive.
 
-## Open
-Add sources under `InfinityRumble/` to an iOS App target in Xcode, set deployment iOS 17+ (glass gated at 26).
+Sister repo (Android / Python): [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android)

@@ -8,19 +8,14 @@ struct GameContainerView: View {
 
     var body: some View {
         ZStack {
-            SpriteView(scene: holder.scene, options: [.allowsTransparency])
-                .ignoresSafeArea()
+            SpriteView(scene: holder.scene, options: [.allowsTransparency]).ignoresSafeArea()
             VStack {
                 HStack {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").padding(12)
-                    }
-                    .irGlass(18)
+                    Button { dismiss() } label: { Image(systemName: "xmark").padding(12) }.irGlass(18)
                     Spacer()
                     Text(appState.lastMode.uppercased())
                         .font(.caption.weight(.bold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
                         .irGlass(16)
                 }
                 .padding()
@@ -30,12 +25,8 @@ struct GameContainerView: View {
                         holder.scene.setMove(dx: dx, dy: dy)
                     }
                     Spacer()
-                    Button {
-                        holder.scene.fire()
-                    } label: {
-                        Circle()
-                            .fill(.red.opacity(0.9))
-                            .frame(width: 68, height: 68)
+                    Button { holder.scene.fire(); Haptics.light() } label: {
+                        Circle().fill(.red.opacity(0.9)).frame(width: 68, height: 68)
                             .overlay(Image(systemName: "flame.fill").foregroundStyle(.white))
                     }
                     .irGlass(34)
@@ -55,13 +46,8 @@ struct VirtualJoystick: View {
 
     var body: some View {
         ZStack {
-            Circle()
-                .strokeBorder(.white.opacity(0.35), lineWidth: 2)
-                .background(Circle().fill(.ultraThinMaterial))
-            Circle()
-                .fill(.white.opacity(0.85))
-                .frame(width: size * 0.4, height: size * 0.4)
-                .offset(drag)
+            Circle().strokeBorder(.white.opacity(0.35), lineWidth: 2).background(Circle().fill(.ultraThinMaterial))
+            Circle().fill(.white.opacity(0.85)).frame(width: size * 0.4, height: size * 0.4).offset(drag)
         }
         .frame(width: size, height: size)
         .gesture(
@@ -70,17 +56,11 @@ struct VirtualJoystick: View {
                     let maxR = size * 0.32
                     var d = v.translation
                     let len = sqrt(d.width * d.width + d.height * d.height)
-                    if len > maxR {
-                        d.width = d.width / len * maxR
-                        d.height = d.height / len * maxR
-                    }
+                    if len > maxR { d.width = d.width / len * maxR; d.height = d.height / len * maxR }
                     drag = d
                     onMove(d.width / maxR, -d.height / maxR)
                 }
-                .onEnded { _ in
-                    drag = .zero
-                    onMove(0, 0)
-                }
+                .onEnded { _ in drag = .zero; onMove(0, 0) }
         )
     }
 }
@@ -120,29 +100,23 @@ final class ArenaScene: SKScene {
     override func didMove(to view: SKView) {
         backgroundColor = SKColor(red: 0.02, green: 0.02, blue: 0.05, alpha: 1)
         physicsWorld.gravity = .zero
-
         let arena = SKShapeNode(rectOf: CGSize(width: size.width * 0.82, height: size.height * 0.5), cornerRadius: 28)
         arena.strokeColor = SKColor.cyan.withAlphaComponent(0.7)
         arena.lineWidth = 3
         arena.fillColor = SKColor.cyan.withAlphaComponent(0.04)
         arena.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        arena.name = "arena"
         addChild(arena)
         arenaNode = arena
-
         let ball = SKShapeNode(circleOfRadius: 24)
-        ball.fillColor = SKColor.cyan
+        ball.fillColor = .cyan
         ball.strokeColor = .white
         ball.glowWidth = 10
         ball.position = arena.position
-        ball.name = "player"
         ball.physicsBody = SKPhysicsBody(circleOfRadius: 24)
         ball.physicsBody?.allowsRotation = true
-        ball.physicsBody?.friction = 0.2
         ball.physicsBody?.linearDamping = 1.2
         addChild(ball)
         player = ball
-
         let cam = SKCameraNode()
         camera = cam
         addChild(cam)
@@ -151,9 +125,7 @@ final class ArenaScene: SKScene {
 
     func setMove(dx: CGFloat, dy: CGFloat) {
         velocity = CGVector(dx: dx * 280, dy: dy * 280)
-        if abs(dx) + abs(dy) > 0.05 {
-            angle = atan2(dy, dx)
-        }
+        if abs(dx) + abs(dy) > 0.05 { angle = atan2(dy, dx) }
     }
 
     func fire() {
@@ -161,68 +133,41 @@ final class ArenaScene: SKScene {
         let now = CACurrentMediaTime()
         guard now - lastFire > 0.22 else { return }
         lastFire = now
-
         let bullet = SKShapeNode(circleOfRadius: 5)
         bullet.fillColor = .red
         bullet.glowWidth = 6
         bullet.position = player.position
-        bullet.zPosition = 5
         addChild(bullet)
-
-        let dx = cos(angle) * 520
-        let dy = sin(angle) * 520
-        bullet.run(.sequence([
-            .move(by: CGVector(dx: dx, dy: dy), duration: 0.45),
-            .fadeOut(withDuration: 0.1),
-            .removeFromParent()
-        ]))
-
+        let dx = cos(angle) * 520, dy = sin(angle) * 520
+        bullet.run(.sequence([.move(by: CGVector(dx: dx, dy: dy), duration: 0.45), .fadeOut(withDuration: 0.1), .removeFromParent()]))
         if tracersEnabled {
             let path = CGMutablePath()
             path.move(to: player.position)
-            let mid = CGPoint(
-                x: player.position.x + cos(angle) * 80 + sin(angle) * 18,
-                y: player.position.y + sin(angle) * 80 - cos(angle) * 18
-            )
+            let mid = CGPoint(x: player.position.x + cos(angle) * 80 + sin(angle) * 18, y: player.position.y + sin(angle) * 80 - cos(angle) * 18)
             let end = CGPoint(x: player.position.x + cos(angle) * 200, y: player.position.y + sin(angle) * 200)
             path.addQuadCurve(to: end, control: mid)
             let tracer = SKShapeNode(path: path)
             tracer.strokeColor = SKColor.red.withAlphaComponent(0.85)
             tracer.lineWidth = 3
             tracer.glowWidth = 8
-            tracer.zPosition = 4
             addChild(tracer)
             tracer.run(.sequence([.fadeOut(withDuration: 0.35), .removeFromParent()]))
         }
-
-        // recoil
         player.physicsBody?.applyImpulse(CGVector(dx: -cos(angle) * 8, dy: -sin(angle) * 8))
     }
 
     override func update(_ currentTime: TimeInterval) {
         guard let player else { return }
         player.physicsBody?.velocity = velocity
-
-        // slow shrink
         arenaScale = max(0.45, arenaScale - 0.00008)
         arenaNode?.xScale = arenaScale
         arenaNode?.yScale = arenaScale
-
         if let cam = camera {
             let dist: CGFloat = cameraNear ? 40 : 120
-            let target = CGPoint(
-                x: player.position.x - cos(angle) * dist,
-                y: player.position.y - sin(angle) * dist
-            )
+            let target = CGPoint(x: player.position.x - cos(angle) * dist, y: player.position.y - sin(angle) * dist)
             cam.position.x += (target.x - cam.position.x) * 0.12
             cam.position.y += (target.y - cam.position.y) * 0.12
         }
-
-        if autoShoot, autoFocus {
-            // placeholder: fire periodically when moving
-            if hypot(velocity.dx, velocity.dy) > 20, currentTime - lastFire > 0.5 {
-                fire()
-            }
-        }
+        if autoShoot, hypot(velocity.dx, velocity.dy) > 20, currentTime - lastFire > 0.5 { fire() }
     }
 }

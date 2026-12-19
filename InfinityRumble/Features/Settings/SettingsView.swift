@@ -9,8 +9,8 @@ struct SettingsView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     Text(appState.t(
-                        "Liquid Glass: nur System-Varianten (kein freier Transparenz-Slider von Apple).",
-                        "Liquid Glass: system variants only (no free transparency slider from Apple)."
+                        "Liquid Glass: Apple-API (Regular / Clear / Aus). Kein freier Transparenz-Slider.",
+                        "Liquid Glass: Apple API (Regular / Clear / Off). No free transparency slider."
                     ))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -20,6 +20,7 @@ struct SettingsView: View {
                     audioSection
                     appearanceSection
                     languageSection
+                    serverSection
                 }
                 .padding(18)
             }
@@ -40,7 +41,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 Toggle(appState.t("Interaktiv", "Interactive"), isOn: $appState.glassInteractive).tint(.green)
-                Toggle(appState.t("Accent-Tint", "Accent tint"), isOn: $appState.glassTintEnabled).tint(.green)
+                Toggle("Accent Tint", isOn: $appState.glassTintEnabled).tint(.green)
                 Text("Preview").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding().irGlass(14)
             }
         }
@@ -80,7 +81,7 @@ struct SettingsView: View {
                 Label(appState.t("Erscheinungsbild", "Appearance"), systemImage: "circle.lefthalf.filled").font(.headline)
                 Picker("", selection: $appState.theme) {
                     ForEach(AppTheme.allCases) { t in
-                        Text(appState.language == "de" ? t.labelDE : t.labelEN).tag(t)
+                        Text(t.label(appState.language == "de")).tag(t)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -97,6 +98,18 @@ struct SettingsView: View {
                     Text("English").tag("en")
                 }
                 .pickerStyle(.segmented)
+            }
+        }
+    }
+
+    private var serverSection: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("WebSocket", systemImage: "network").font(.headline)
+                TextField("wss://…", text: $appState.serverURL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .font(.footnote)
             }
         }
     }

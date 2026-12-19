@@ -25,12 +25,17 @@ struct FriendsView: View {
                                 Label("QR", systemImage: "qrcode").frame(maxWidth: .infinity).padding()
                             }
                             .irGlass(16)
-                            NavigationLink(value: AppScreen.ballCustomizer) {
-                                Label(appState.t("Kugel", "Ball"), systemImage: "circle.circle")
+                            NavigationLink(value: AppScreen.qrScanner) {
+                                Label(appState.t("Scannen", "Scan"), systemImage: "camera.viewfinder")
                                     .frame(maxWidth: .infinity).padding()
                             }
                             .irGlass(16)
                         }
+                        NavigationLink(value: AppScreen.ballCustomizer) {
+                            Label(appState.t("Kugel anpassen", "Customize ball"), systemImage: "circle.circle")
+                                .frame(maxWidth: .infinity).padding()
+                        }
+                        .irGlass(16)
                     }
                     .padding(18)
                 }
@@ -43,39 +48,33 @@ struct FriendsView: View {
             VStack(spacing: 16) {
                 Text("QR").font(.headline)
                 QRCodeView(payload: appState.friendPayload())
-                Text(appState.friendPayload())
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .padding()
+                ShareLink(item: appState.friendPayload()) {
+                    Label(appState.t("Teilen", "Share"), systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.cyan)
+                Text(appState.friendPayload()).font(.caption2).foregroundStyle(.secondary).padding(.horizontal)
             }
             .padding()
-            .presentationDetents([.medium])
+            .presentationDetents([.medium, .large])
         }
     }
 
     private var accountGate: some View {
         VStack(spacing: 16) {
             Text(appState.t("Account erstellen (Vorname + Nachname)", "Create account (first + last name)"))
-                .multilineTextAlignment(.center)
-                .font(.headline)
+                .multilineTextAlignment(.center).font(.headline)
             Button(appState.t("Account anlegen", "Create account")) { showCreate = true }
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
+                .buttonStyle(.borderedProminent).tint(.cyan)
         }
-        .padding()
-        .irGlass(24)
-        .padding(24)
+        .padding().irGlass(24).padding(24)
     }
 
     private var profileCard: some View {
         GlassCard {
             HStack(spacing: 14) {
-                BallPreview(
-                    face: appState.profile?.faceId ?? 0,
-                    pattern: appState.profile?.patternId ?? 0,
-                    teamColor: .cyan
-                )
-                .frame(width: 64, height: 64)
+                BallPreview(face: appState.profile?.faceId ?? 0, pattern: appState.profile?.patternId ?? 0, teamColor: .cyan)
+                    .frame(width: 64, height: 64)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(appState.profile?.displayName ?? "").font(.title3.bold())
                     Text("Face \(appState.profile?.faceId ?? 0) · Pattern \(appState.profile?.patternId ?? 0)")
@@ -91,7 +90,7 @@ struct FriendsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(appState.t("Freunde & Auswahl", "Friends & selection")).font(.headline)
                 if appState.friends.isEmpty {
-                    Text(appState.t("Noch keine Freunde.", "No friends yet."))
+                    Text(appState.t("Noch keine Freunde — QR teilen oder scannen.", "No friends yet — share or scan QR."))
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
                     ForEach($appState.friends) { $f in
@@ -101,6 +100,7 @@ struct FriendsView: View {
                             Button {
                                 f.selected.toggle()
                                 appState.save()
+                                Haptics.light()
                             } label: {
                                 Image(systemName: f.selected ? "minus.circle.fill" : "plus.circle.fill")
                                     .foregroundStyle(f.selected ? .red : .green)
@@ -118,14 +118,12 @@ struct FriendsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(appState.t("Freund hinzufügen", "Add friend")).font(.headline)
                 HStack {
-                    TextField("Name", text: $manualName)
-                        .textFieldStyle(.roundedBorder)
+                    TextField("Name", text: $manualName).textFieldStyle(.roundedBorder)
                     Button(appState.t("Plus", "Add")) {
                         appState.addFriend(name: manualName)
                         manualName = ""
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.green)
+                    .buttonStyle(.borderedProminent).tint(.green)
                 }
             }
         }
@@ -149,6 +147,7 @@ struct FriendsView: View {
                         guard !f.isEmpty, !l.isEmpty else { return }
                         appState.profile = PlayerProfile(firstName: f, lastName: l, faceId: 0, patternId: 0)
                         appState.save()
+                        Haptics.success()
                         showCreate = false
                     }
                 }

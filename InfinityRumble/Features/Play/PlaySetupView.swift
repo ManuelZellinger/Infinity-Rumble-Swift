@@ -45,24 +45,20 @@ struct PlaySetupView: View {
                                 ForEach(GameMode.allCases) { m in
                                     Text(m.title(appState.language == "de")).tag(m)
                                 }
-                            }
-                            .pickerStyle(.segmented)
+                            }.pickerStyle(.segmented)
                         }
                     }
                     GlassCard {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Lobby").font(.headline)
                             ForEach(LobbyKind.allCases) { k in
-                                Button { lobby = k } label: {
+                                Button { lobby = k; Haptics.light() } label: {
                                     HStack {
                                         Text(k.title(appState.language == "de"))
                                         Spacer()
-                                        if lobby == k {
-                                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.cyan)
-                                        }
+                                        if lobby == k { Image(systemName: "checkmark.circle.fill").foregroundStyle(.cyan) }
                                     }
-                                }
-                                .buttonStyle(.plain)
+                                }.buttonStyle(.plain)
                             }
                         }
                     }
@@ -72,29 +68,22 @@ struct PlaySetupView: View {
                             Stepper("\(appState.t("Teams", "Teams")): \(teamCount)", value: $teamCount, in: 2...10)
                             Stepper("\(appState.t("Pro Team", "Per team")): \(perTeam)", value: $perTeam, in: 1...10)
                             if mode == .colorFight {
-                                Text(appState.t(
-                                    "2 Min · Treffer färbt um · Ranking nach Original-Team",
-                                    "2 min · hit infects · ranking by original team"
-                                ))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                Text(appState.t("2 Min · Treffer färbt um · Ranking Original-Team", "2 min · hit infects · ranking by original team"))
+                                    .font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
                     Button {
                         appState.lastMode = mode.rawValue
+                        appState.lastLobby = lobby.rawValue
                         appState.lastTeamCount = teamCount
                         appState.lastPerTeam = perTeam
                         appState.save()
                         path.append(AppScreen.game)
                     } label: {
-                        Text(appState.t("Spiel starten", "Start game"))
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding()
+                        Text(appState.t("Spiel starten", "Start game")).font(.headline).frame(maxWidth: .infinity).padding()
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.cyan)
+                    .buttonStyle(.borderedProminent).tint(.cyan)
                 }
                 .padding(18)
             }
@@ -103,6 +92,7 @@ struct PlaySetupView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             mode = GameMode(rawValue: appState.lastMode) ?? .box
+            lobby = LobbyKind(rawValue: appState.lastLobby) ?? .onlineOnly
             teamCount = appState.lastTeamCount
             perTeam = appState.lastPerTeam
         }

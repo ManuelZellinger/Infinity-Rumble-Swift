@@ -8,29 +8,21 @@ struct BallCustomizerView: View {
     var body: some View {
         ZStack {
             Color.black.opacity(0.93).ignoresSafeArea()
-            VStack(spacing: 20) {
+            VStack(spacing: 18) {
                 BallPreview(face: face, pattern: pattern, teamColor: .cyan)
                     .frame(width: 140, height: 140)
-                Text(appState.t("Teamfarbe ist fixed — nur Gesicht & Muster", "Team color is fixed — face & pattern only"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-
+                Text(appState.t("Teamfarbe fixed — nur Gesicht & Muster", "Team color fixed — face & pattern only"))
+                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 GlassCard {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Face \(face)").font(.headline)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack {
                                 ForEach(0..<appState.faceCount, id: \.self) { i in
-                                    Button {
-                                        face = i
-                                    } label: {
+                                    Button { face = i; Haptics.light() } label: {
                                         BallPreview(face: i, pattern: pattern, teamColor: .cyan)
                                             .frame(width: 52, height: 52)
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 12)
-                                                    .stroke(face == i ? Color.cyan : .clear, lineWidth: 2)
-                                            )
+                                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(face == i ? Color.cyan : .clear, lineWidth: 2))
                                     }
                                 }
                             }
@@ -39,32 +31,26 @@ struct BallCustomizerView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack {
                                 ForEach(0..<appState.patternCount, id: \.self) { i in
-                                    Button {
-                                        pattern = i
-                                    } label: {
+                                    Button { pattern = i; Haptics.light() } label: {
                                         BallPreview(face: face, pattern: i, teamColor: .purple)
                                             .frame(width: 52, height: 52)
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 12)
-                                                    .stroke(pattern == i ? Color.purple : .clear, lineWidth: 2)
-                                            )
+                                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(pattern == i ? Color.purple : .clear, lineWidth: 2))
                                     }
                                 }
                             }
                         }
                     }
                 }
-
                 Button(appState.t("Speichern", "Save")) {
                     if var p = appState.profile {
                         p.faceId = face
                         p.patternId = pattern
                         appState.profile = p
                         appState.save()
+                        Haptics.success()
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
+                .buttonStyle(.borderedProminent).tint(.cyan)
                 Spacer()
             }
             .padding(20)
@@ -87,34 +73,23 @@ struct BallPreview: View {
         Canvas { ctx, size in
             let r = min(size.width, size.height) / 2
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            let circle = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-            ctx.fill(circle, with: .color(teamColor.opacity(0.9)))
-            // pattern rings
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .color(teamColor.opacity(0.92)))
             for i in 0..<(pattern % 4 + 1) {
                 var ring = Path()
-                ring.addEllipse(in: CGRect(x: c.x - r * 0.3 * CGFloat(i + 1),
-                                           y: c.y - r * 0.3 * CGFloat(i + 1),
-                                           width: r * 0.6 * CGFloat(i + 1),
-                                           height: r * 0.6 * CGFloat(i + 1)))
-                ctx.stroke(ring, with: .color(.white.opacity(0.25)), lineWidth: 1.5)
+                let rr = r * 0.28 * CGFloat(i + 1)
+                ring.addEllipse(in: CGRect(x: c.x - rr, y: c.y - rr, width: rr * 2, height: rr * 2))
+                ctx.stroke(ring, with: .color(.white.opacity(0.28)), lineWidth: 1.4)
             }
-            // face dots
-            let eyeY = c.y - r * 0.2
-            let eyeOff = r * (0.22 + CGFloat(face % 3) * 0.04)
+            let eyeY = c.y - r * 0.18
+            let eyeOff = r * (0.2 + CGFloat(face % 3) * 0.04)
             ctx.fill(Path(ellipseIn: CGRect(x: c.x - eyeOff - 3, y: eyeY - 3, width: 6, height: 6)), with: .color(.black))
             ctx.fill(Path(ellipseIn: CGRect(x: c.x + eyeOff - 3, y: eyeY - 3, width: 6, height: 6)), with: .color(.black))
             if face % 2 == 0 {
                 var smile = Path()
-                smile.addArc(center: CGPoint(x: c.x, y: c.y + r * 0.05),
-                             radius: r * 0.28,
-                             startAngle: .degrees(20),
-                             endAngle: .degrees(160),
-                             clockwise: false)
-                ctx.stroke(smile, with: .color(.black.opacity(0.8)), lineWidth: 2)
+                smile.addArc(center: CGPoint(x: c.x, y: c.y + r * 0.08), radius: r * 0.26, startAngle: .degrees(25), endAngle: .degrees(155), clockwise: false)
+                ctx.stroke(smile, with: .color(.black.opacity(0.85)), lineWidth: 2)
             }
-            // highlight
-            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r * 0.45, y: c.y - r * 0.55, width: r * 0.35, height: r * 0.25)),
-                     with: .color(.white.opacity(0.35)))
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r * 0.45, y: c.y - r * 0.55, width: r * 0.35, height: r * 0.25)), with: .color(.white.opacity(0.35)))
         }
     }
 }

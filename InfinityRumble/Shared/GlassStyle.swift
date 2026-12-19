@@ -1,5 +1,7 @@
 import SwiftUI
 
+/// Apple Liquid Glass (iOS 26+) via official `glassEffect` / `Glass` / `GlassEffectContainer`.
+/// Documented: https://developer.apple.com/documentation/swiftui/view/glasseffect(_:in:)
 struct IRGlassModifier: ViewModifier {
     @EnvironmentObject private var appState: AppState
     var cornerRadius: CGFloat = 22
@@ -10,7 +12,7 @@ struct IRGlassModifier: ViewModifier {
             if appState.reduceTransparency {
                 content
                     .background(Color(.secondarySystemBackground), in: shape)
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                    .overlay(shape.strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
             } else if #available(iOS 26.0, macOS 26.0, *) {
                 content.modifier(NativeLiquidGlass(
                     style: appState.glassStyle,
@@ -19,12 +21,18 @@ struct IRGlassModifier: ViewModifier {
                     cornerRadius: cornerRadius
                 ))
             } else {
+                // Pre-iOS 26 approximation using Material (not true Liquid Glass)
                 content
                     .background(.ultraThinMaterial, in: shape)
                     .overlay(
                         shape.strokeBorder(
                             LinearGradient(
-                                colors: [.white.opacity(0.35), .cyan.opacity(0.25), .purple.opacity(0.2)],
+                                colors: [
+                                    .white.opacity(0.4),
+                                    .cyan.opacity(0.25),
+                                    .purple.opacity(0.2),
+                                    .white.opacity(0.15)
+                                ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
@@ -82,10 +90,15 @@ struct GlassCard<Content: View>: View {
 }
 
 struct GlassEffectContainerIfAvailable<Content: View>: View {
+    var spacing: CGFloat? = nil
     @ViewBuilder var content: () -> Content
     var body: some View {
         if #available(iOS 26.0, macOS 26.0, *) {
-            GlassEffectContainer { content() }
+            if let spacing {
+                GlassEffectContainer(spacing: spacing) { content() }
+            } else {
+                GlassEffectContainer { content() }
+            }
         } else {
             content()
         }
