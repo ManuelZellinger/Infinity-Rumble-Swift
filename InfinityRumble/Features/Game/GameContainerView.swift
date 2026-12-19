@@ -5,36 +5,51 @@ struct GameContainerView: View {
     @EnvironmentObject private var appState: AppState
     @StateObject private var holder = GameSceneHolder()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
         ZStack {
             SpriteView(scene: holder.scene, options: [.allowsTransparency]).ignoresSafeArea()
             VStack {
                 HStack {
-                    Button { dismiss() } label: { Image(systemName: "xmark").padding(12) }.irGlass(18)
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .frame(width: 44, height: 44)
+                    }
+                    .irGlass(18)
+                    .irTouchTarget(44)
                     Spacer()
                     Text(appState.lastMode.uppercased())
                         .font(.caption.weight(.bold))
-                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .padding(.horizontal, 12).padding(.vertical, 10)
                         .irGlass(16)
                 }
-                .padding()
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
                 Spacer()
-                HStack {
-                    VirtualJoystick(size: 90 * appState.joystickSize) { dx, dy in
+                HStack(alignment: .bottom) {
+                    VirtualJoystick(size: max(88, 90 * appState.joystickSize)) { dx, dy in
                         holder.scene.setMove(dx: dx, dy: dy)
                     }
                     Spacer()
-                    Button { holder.scene.fire(); Haptics.light() } label: {
-                        Circle().fill(.red.opacity(0.9)).frame(width: 68, height: 68)
-                            .overlay(Image(systemName: "flame.fill").foregroundStyle(.white))
+                    Button {
+                        holder.scene.fire()
+                        Haptics.light()
+                    } label: {
+                        Circle()
+                            .fill(.red.opacity(0.9))
+                            .frame(width: 72, height: 72)
+                            .overlay(Image(systemName: "flame.fill").font(.title2).foregroundStyle(.white))
                     }
-                    .irGlass(34)
+                    .irGlass(36)
+                    .irTouchTarget(72)
                 }
-                .padding(26)
+                .padding(.horizontal, hSize == .compact ? 20 : 40)
+                .padding(.bottom, 28)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .irExclusiveDirectTouch()
         .irKeyboardControls(
             onMove: { dx, dy in holder.scene.setMove(dx: dx, dy: dy) },
             onFire: { holder.scene.fire(); Haptics.light() }
@@ -55,17 +70,24 @@ struct VirtualJoystick: View {
             Circle().fill(.white.opacity(0.85)).frame(width: size * 0.4, height: size * 0.4).offset(drag)
         }
         .frame(width: size, height: size)
+        .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { v in
                     let maxR = size * 0.32
                     var d = v.translation
                     let len = sqrt(d.width * d.width + d.height * d.height)
-                    if len > maxR { d.width = d.width / len * maxR; d.height = d.height / len * maxR }
+                    if len > maxR {
+                        d.width = d.width / len * maxR
+                        d.height = d.height / len * maxR
+                    }
                     drag = d
                     onMove(d.width / maxR, -d.height / maxR)
                 }
-                .onEnded { _ in drag = .zero; onMove(0, 0) }
+                .onEnded { _ in
+                    drag = .zero
+                    onMove(0, 0)
+                }
         )
     }
 }
@@ -94,7 +116,6 @@ final class ArenaScene: SKScene {
     var cameraNear = true
     var faceId = 0
     var patternId = 0
-
     private var player: SKShapeNode?
     private var velocity = CGVector.zero
     private var angle: CGFloat = 0
@@ -118,7 +139,6 @@ final class ArenaScene: SKScene {
         ball.glowWidth = 10
         ball.position = arena.position
         ball.physicsBody = SKPhysicsBody(circleOfRadius: 24)
-        ball.physicsBody?.allowsRotation = true
         ball.physicsBody?.linearDamping = 1.2
         addChild(ball)
         player = ball

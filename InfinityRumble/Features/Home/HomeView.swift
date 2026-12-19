@@ -4,26 +4,30 @@ import TipKit
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @Binding var path: NavigationPath
+    @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.safeAreaInsets) private var safeArea
     @State private var pulse = false
     private let playTip = PlayTip()
 
     var body: some View {
         ZStack {
             NeonBackground(animated: !appState.reduceMotion && appState.particles)
-            VStack(spacing: 22) {
-                Spacer(minLength: 32)
-                titleBlock
-                TipView(playTip)
-                    .tipBackground(.ultraThinMaterial)
-                    .padding(.horizontal, 8)
-                menuButtons
-                Spacer()
-                Text(appState.profile?.displayName ?? appState.t("Kein Account", "No account"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.bottom, 18)
+            ScrollView {
+                VStack(spacing: 20) {
+                    titleBlock
+                    TipView(playTip)
+                        .tipBackground(.ultraThinMaterial)
+                    menuButtons
+                    Text(appState.profile?.displayName ?? appState.t("Kein Account", "No account"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.bottom, 12)
+                }
+                .padding(.horizontal, hSize == .compact ? 16 : 28)
+                .padding(.top, 24)
+                .irAdaptiveWidth()
             }
-            .padding(.horizontal, 22)
+            .scrollIndicators(.hidden)
         }
         .toolbar(.hidden, for: .navigationBar)
         .irHandoff(type: IRUserActivity.playType, title: "Infinity Rumble")
@@ -32,19 +36,21 @@ struct HomeView: View {
     private var titleBlock: some View {
         VStack(spacing: 6) {
             Text("INFINITY")
-                .font(.system(size: 40, weight: .black, design: .rounded))
+                .font(.system(size: hSize == .compact ? 36 : 44, weight: .black, design: .rounded))
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
                 .foregroundStyle(LinearGradient(colors: [.cyan, .purple, .pink], startPoint: .leading, endPoint: .trailing))
             Text("RUMBLE")
-                .font(.system(size: 26, weight: .bold, design: .rounded))
+                .font(.system(size: hSize == .compact ? 24 : 28, weight: .bold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.92))
-            Text("iPhone · iPad · Mac")
+            Text(hSize == .compact ? "iPhone" : "iPad · Mac · Touch")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 18)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
-        .irGlass(28)
-        .scaleEffect(pulse && !appState.reduceMotion ? 1.02 : 1)
+        .irGlass(hSize == .compact ? 24 : 28)
+        .scaleEffect(pulse && !appState.reduceMotion ? 1.015 : 1)
         .onAppear {
             guard !appState.reduceMotion else { return }
             withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { pulse = true }
@@ -83,14 +89,23 @@ struct HomeButton: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 18)
-            .padding(.vertical, 16)
+            .padding(.vertical, 14)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .irGlass(20)
-        #if os(macOS)
-        .onHover { _ in }
-        #endif
+        .irTouchTarget(48)
+    }
+}
+
+// Safe area helper for older toolchains
+private struct SafeAreaInsetsKey: EnvironmentKey {
+    static let defaultValue = EdgeInsets()
+}
+extension EnvironmentValues {
+    var safeAreaInsets: EdgeInsets {
+        get { self[SafeAreaInsetsKey.self] }
+        set { self[SafeAreaInsetsKey.self] = newValue }
     }
 }

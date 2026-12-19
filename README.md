@@ -1,15 +1,14 @@
-# Infinity Rumble — Apple (Swift)
+# Infinity Rumble — Apple (Swift) · **Hauptprojekt**
 
-Native **iPhone · iPad · Mac** client with **Liquid Glass**, **Siri/App Intents**, **TipKit**, **Handoff**, **GameKit scaffold**, keyboard/trackpad, haptics.
+iPhone · iPad · Mac (inkl. **Touch on Mac** / macOS 27).
 
-See **[Docs/APPLE_APIS.md](Docs/APPLE_APIS.md)** for the full API map and Apple Developer links.
+## Neu / prioritär
+- **Adaptive UI** (Size Class, Safe Area, max. Content-Breite)
+- **Touch targets ≥ 44 pt** (Touch on Mac Guidance 36 pt)
+- **`.directTouchSystemGesturesDisabled()`** im Spiel
+- **App Intents / Siri-Kurzbefehle**
+- Liquid Glass · TipKit · Handoff · GameKit · QR · Keyboard
 
-Sister: [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android)
+Details: [Docs/APPLE_APIS.md](Docs/APPLE_APIS.md) · Plist: `Supporting/Info-Touch.plist.example`
 
-## Siri phrases (examples)
-- “Start play in Infinity Rumble”
-- “Open friends in Infinity Rumble”
-- “Spiel starten in Infinity Rumble”
-
-## Stack
-SwiftUI · SpriteKit · App Intents · TipKit · GameKit · Core Image · AVFoundation · URLSessionWebSocket
+Android/Windows (Python): [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android)

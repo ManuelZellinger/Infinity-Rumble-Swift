@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Declare touch-native app for Touch on Mac (macOS 27+) -->
+	<key>NSIsTouchNative</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>QR-Codes von Freunden scannen</string>
+</dict>
+</plist>

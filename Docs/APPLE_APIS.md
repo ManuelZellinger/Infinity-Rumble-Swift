@@ -1,21 +1,32 @@
-# Apple Developer APIs used / scaffolded in Infinity Rumble (Swift)
+# Apple APIs — Infinity Rumble (Swift) · WWDC 25 / 26 / 27 era
 
-Research basis: [App Intents](https://developer.apple.com/documentation/AppIntents), [GameKit](https://developer.apple.com/documentation/gamekit), [Liquid Glass](https://developer.apple.com/documentation/swiftui/view/glasseffect(_:in:)), WWDC25/26 sessions on Siri & App Intents.
+## Liquid Glass (iOS 26+)
+- `View.glassEffect(_:in:)` · `Glass.regular` / `.clear` / `.interactive()` / `.tint`
+- `GlassEffectContainer` · `glassEffectID`
+- Fallback: `Material` + Reduce Transparency
 
-| Feature | Framework | Status in repo |
-|---------|-----------|----------------|
-| Liquid Glass UI | SwiftUI `glassEffect` | Implemented |
-| Siri / Shortcuts | **App Intents** | `StartPlayIntent`, `OpenFriendsIntent`, AppShortcuts |
-| Spotlight deep links | App Intents + `OpenURL` | Via intents |
-| Haptics (iPhone) | UIKit `UIImpactFeedbackGenerator` | `Haptics` |
-| Trackpad / mouse (Mac) | SwiftUI gestures + `onHover` | Mac polish |
-| Keyboard (Mac/iPad) | `.onKeyPress` / commands | WASD + space fire |
-| Continuity Handoff | `NSUserActivity` | Activity when entering Play |
-| TipKit coaching | TipKit | First-run tips |
-| Game Center matchmaking | GameKit `GKMatchRequest` | Scaffold |
-| SharePlay hook | GameKit group activity notes | Documented |
-| QR | Core Image + AVFoundation | Implemented |
-| WebSocket multiplayer | URLSessionWebSocketTask | Scaffold |
-| Focus / Reduce Motion | Environment values | Implemented |
+## App Intents / Siri / Shortcuts
+- `AppIntent` · `AppShortcutsProvider` · phrases DE/EN
+- Deep link into Play / Friends / Settings
 
-**Not cloned on Android:** real Siri, Game Center, TipKit, Handoff, system Liquid Glass.
+## TipKit · Handoff · GameKit
+- TipKit tips · `NSUserActivity` Handoff · `GKMatchRequest` scaffold
+
+## Touch on Mac (macOS 27 · MacBook touch display)
+Apple: touches often map to clicks automatically; for native touch:
+- SwiftUI: `.directTouchSystemGesturesDisabled()` when game needs exclusive touch
+- `GestureInputKinds` / `inputKinds: .directTouch` on gestures (when SDK available)
+- Min touch target ≈ **36 pt** (Apple guidance); we use **≥ 44 pt** for primary controls
+- Info.plist: `NSIsTouchNative` = YES (see `Supporting/Info-Touch.plist.example`)
+- Test with **Sidecar iPad** if no touch Mac
+
+## Adaptive layout (iPhone / iPad / Mac)
+- `horizontalSizeClass` · `verticalSizeClass`
+- Safe areas · readable width on iPad/Mac
+- Compact = phone stack · Regular = wider max content width
+
+## Input
+- Touch joystick · Keyboard WASD + Space · Haptics on iPhone
+
+## QR
+- Core Image generate · AVFoundation scan
