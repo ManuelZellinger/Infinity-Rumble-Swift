@@ -26,5 +26,17 @@ struct RootView: View {
                 }
         }
         .tint(appState.accent)
+        .onAppear { consumeDeepLink() }
+        .onChange(of: IRDeepLink.pending != nil) { _, _ in consumeDeepLink() }
+    }
+
+    private func consumeDeepLink() {
+        guard let t = IRDeepLink.pending else { return }
+        IRDeepLink.pending = nil
+        switch t {
+        case .playSetup: path.append(AppScreen.playSetup)
+        case .friends: path.append(AppScreen.friends)
+        case .settings: path.append(AppScreen.settings)
+        }
     }
 }

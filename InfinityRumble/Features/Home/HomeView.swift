@@ -1,9 +1,11 @@
 import SwiftUI
+import TipKit
 
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @Binding var path: NavigationPath
     @State private var pulse = false
+    private let playTip = PlayTip()
 
     var body: some View {
         ZStack {
@@ -11,6 +13,9 @@ struct HomeView: View {
             VStack(spacing: 22) {
                 Spacer(minLength: 32)
                 titleBlock
+                TipView(playTip)
+                    .tipBackground(.ultraThinMaterial)
+                    .padding(.horizontal, 8)
                 menuButtons
                 Spacer()
                 Text(appState.profile?.displayName ?? appState.t("Kein Account", "No account"))
@@ -21,6 +26,7 @@ struct HomeView: View {
             .padding(.horizontal, 22)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .irHandoff(type: IRUserActivity.playType, title: "Infinity Rumble")
     }
 
     private var titleBlock: some View {
@@ -31,7 +37,7 @@ struct HomeView: View {
             Text("RUMBLE")
                 .font(.system(size: 26, weight: .bold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.92))
-            Text("Apple · Neon · Teams")
+            Text("iPhone · iPad · Mac")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
         }
@@ -83,5 +89,8 @@ struct HomeButton: View {
         }
         .buttonStyle(.plain)
         .irGlass(20)
+        #if os(macOS)
+        .onHover { _ in }
+        #endif
     }
 }

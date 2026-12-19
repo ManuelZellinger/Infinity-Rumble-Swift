@@ -1,19 +1,15 @@
 # Infinity Rumble — Apple (Swift)
 
-Native **iOS / iPadOS** client. Same game features as the Android/Python repo, implemented with **Apple frameworks only**.
+Native **iPhone · iPad · Mac** client with **Liquid Glass**, **Siri/App Intents**, **TipKit**, **Handoff**, **GameKit scaffold**, keyboard/trackpad, haptics.
 
-| Area | Apple API |
-|------|-----------|
-| UI | SwiftUI |
-| Liquid Glass | `glassEffect`, `Glass`, `GlassEffectContainer` (iOS 26+) |
-| Fallback glass | `Material.ultraThin` |
-| QR generate | Core Image `CIFilter.qrCodeGenerator` |
-| QR scan | AVFoundation + Vision |
-| Arena | SpriteKit |
-| Storage | UserDefaults / Codable |
-| Multiplayer | URLSessionWebSocketTask |
-| Haptics | UIImpactFeedbackGenerator |
+See **[Docs/APPLE_APIS.md](Docs/APPLE_APIS.md)** for the full API map and Apple Developer links.
 
-**Not available from Apple:** continuous Liquid Glass opacity/blur slider — only `.regular` / `.clear` / off + tint + interactive.
+Sister: [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android)
 
-Sister repo (Android / Python): [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android)
+## Siri phrases (examples)
+- “Start play in Infinity Rumble”
+- “Open friends in Infinity Rumble”
+- “Spiel starten in Infinity Rumble”
+
+## Stack
+SwiftUI · SpriteKit · App Intents · TipKit · GameKit · Core Image · AVFoundation · URLSessionWebSocket

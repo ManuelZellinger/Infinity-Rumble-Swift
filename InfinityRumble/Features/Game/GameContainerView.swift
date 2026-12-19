@@ -35,6 +35,11 @@ struct GameContainerView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .irKeyboardControls(
+            onMove: { dx, dy in holder.scene.setMove(dx: dx, dy: dy) },
+            onFire: { holder.scene.fire(); Haptics.light() }
+        )
+        .irHandoff(type: IRUserActivity.playType, title: "Playing Infinity Rumble")
         .onAppear { holder.configure(from: appState) }
     }
 }
