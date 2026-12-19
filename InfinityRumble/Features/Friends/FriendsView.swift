@@ -7,85 +7,79 @@ struct FriendsView: View {
     @State private var first = ""
     @State private var last = ""
     @State private var showQR = false
-    @State private var showScanner = false
+    @State private var manualName = ""
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.92).ignoresSafeArea()
+            Color.black.opacity(0.93).ignoresSafeArea()
             if appState.profile == nil {
                 accountGate
             } else {
-                mainContent
+                ScrollView {
+                    VStack(spacing: 14) {
+                        profileCard
+                        rankingCard
+                        addManual
+                        HStack(spacing: 10) {
+                            Button { showQR = true } label: {
+                                Label("QR", systemImage: "qrcode").frame(maxWidth: .infinity).padding()
+                            }
+                            .irGlass(16)
+                            NavigationLink(value: AppScreen.ballCustomizer) {
+                                Label(appState.t("Kugel", "Ball"), systemImage: "circle.circle")
+                                    .frame(maxWidth: .infinity).padding()
+                            }
+                            .irGlass(16)
+                        }
+                    }
+                    .padding(18)
+                }
             }
         }
-        .navigationTitle(appState.language == "de" ? "Freunde" : "Friends")
+        .navigationTitle(appState.t("Freunde", "Friends"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showCreate) { createSheet }
-        .sheet(isPresented: $showQR) { QRShareView(payload: qrPayload) }
+        .sheet(isPresented: $showQR) {
+            VStack(spacing: 16) {
+                Text("QR").font(.headline)
+                QRCodeView(payload: appState.friendPayload())
+                Text(appState.friendPayload())
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding()
+            }
+            .padding()
+            .presentationDetents([.medium])
+        }
     }
 
     private var accountGate: some View {
-        VStack(spacing: 20) {
-            Text(appState.language == "de"
-                 ? "Account erstellen (Vorname + Nachname)"
-                 : "Create account (first + last name)")
+        VStack(spacing: 16) {
+            Text(appState.t("Account erstellen (Vorname + Nachname)", "Create account (first + last name)"))
                 .multilineTextAlignment(.center)
                 .font(.headline)
-            Button(appState.language == "de" ? "Account anlegen" : "Create account") {
-                showCreate = true
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.cyan)
+            Button(appState.t("Account anlegen", "Create account")) { showCreate = true }
+                .buttonStyle(.borderedProminent)
+                .tint(.cyan)
         }
         .padding()
-        .irGlass(cornerRadius: 24)
+        .irGlass(24)
         .padding(24)
-    }
-
-    private var mainContent: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                profileCard
-                rankingCard
-                HStack(spacing: 12) {
-                    Button {
-                        showQR = true
-                    } label: {
-                        Label("QR", systemImage: "qrcode")
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                    }
-                    .irGlass(cornerRadius: 16)
-
-                    Button {
-                        // Scanner: AVFoundation integration point
-                        showScanner = true
-                    } label: {
-                        Label(appState.language == "de" ? "Scannen" : "Scan", systemImage: "camera.viewfinder")
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                    }
-                    .irGlass(cornerRadius: 16)
-                }
-            }
-            .padding(20)
-        }
     }
 
     private var profileCard: some View {
         GlassCard {
-            HStack(spacing: 16) {
-                Circle()
-                    .fill(LinearGradient(colors: [.cyan, .purple], startPoint: .top, endPoint: .bottom))
-                    .frame(width: 64, height: 64)
-                    .overlay(Text(String(appState.profile?.firstName.prefix(1) ?? "?"))
-                        .font(.title.bold()).foregroundStyle(.white))
-                VStack(alignment: .leading) {
-                    Text(appState.profile?.displayName ?? "")
-                        .font(.title3.bold())
+            HStack(spacing: 14) {
+                BallPreview(
+                    face: appState.profile?.faceId ?? 0,
+                    pattern: appState.profile?.patternId ?? 0,
+                    teamColor: .cyan
+                )
+                .frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(appState.profile?.displayName ?? "").font(.title3.bold())
                     Text("Face \(appState.profile?.faceId ?? 0) · Pattern \(appState.profile?.patternId ?? 0)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
             }
@@ -94,13 +88,11 @@ struct FriendsView: View {
 
     private var rankingCard: some View {
         GlassCard {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(appState.language == "de" ? "Freunde & Rangliste" : "Friends & ranking")
-                    .font(.headline)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(appState.t("Freunde & Auswahl", "Friends & selection")).font(.headline)
                 if appState.friends.isEmpty {
-                    Text(appState.language == "de" ? "Noch keine Freunde — QR teilen oder scannen." : "No friends yet — share or scan QR.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    Text(appState.t("Noch keine Freunde.", "No friends yet."))
+                        .font(.footnote).foregroundStyle(.secondary)
                 } else {
                     ForEach($appState.friends) { $f in
                         HStack {
@@ -115,8 +107,25 @@ struct FriendsView: View {
                                     .font(.title2)
                             }
                         }
-                        .padding(.vertical, 4)
                     }
+                }
+            }
+        }
+    }
+
+    private var addManual: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(appState.t("Freund hinzufügen", "Add friend")).font(.headline)
+                HStack {
+                    TextField("Name", text: $manualName)
+                        .textFieldStyle(.roundedBorder)
+                    Button(appState.t("Plus", "Add")) {
+                        appState.addFriend(name: manualName)
+                        manualName = ""
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
                 }
             }
         }
@@ -125,54 +134,25 @@ struct FriendsView: View {
     private var createSheet: some View {
         NavigationStack {
             Form {
-                TextField(appState.language == "de" ? "Vorname" : "First name", text: $first)
-                TextField(appState.language == "de" ? "Nachname" : "Last name", text: $last)
+                TextField(appState.t("Vorname", "First name"), text: $first)
+                TextField(appState.t("Nachname", "Last name"), text: $last)
             }
-            .navigationTitle(appState.language == "de" ? "Account" : "Account")
+            .navigationTitle("Account")
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(appState.t("Abbrechen", "Cancel")) { showCreate = false }
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(appState.language == "de" ? "Speichern" : "Save") {
-                        guard !first.trimmingCharacters(in: .whitespaces).isEmpty,
-                              !last.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-                        appState.profile = PlayerProfile(
-                            firstName: first.trimmingCharacters(in: .whitespaces),
-                            lastName: last.trimmingCharacters(in: .whitespaces),
-                            faceId: 0,
-                            patternId: 0
-                        )
+                    Button(appState.t("Speichern", "Save")) {
+                        let f = first.trimmingCharacters(in: .whitespaces)
+                        let l = last.trimmingCharacters(in: .whitespaces)
+                        guard !f.isEmpty, !l.isEmpty else { return }
+                        appState.profile = PlayerProfile(firstName: f, lastName: l, faceId: 0, patternId: 0)
                         appState.save()
                         showCreate = false
                     }
                 }
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(appState.language == "de" ? "Abbrechen" : "Cancel") { showCreate = false }
-                }
             }
         }
-    }
-
-    private var qrPayload: String {
-        guard let p = appState.profile else { return "" }
-        return "infinity-rumble://friend?\(p.firstName)%20\(p.lastName)"
-    }
-}
-
-struct QRShareView: View {
-    let payload: String
-    var body: some View {
-        VStack(spacing: 20) {
-            Text("QR Code")
-                .font(.headline)
-            // Placeholder: integrate CoreImage CIFilter.qrCodeGenerator in production
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.white)
-                .frame(width: 220, height: 220)
-                .overlay(Text(payload).font(.caption2).padding())
-            Text(payload)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .padding()
-        }
-        .padding()
     }
 }

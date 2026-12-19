@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppScreen: Hashable {
-    case home, friends, settings, playSetup, game
+    case home, friends, settings, playSetup, game, ballCustomizer
 }
 
 struct RootView: View {
@@ -18,6 +18,7 @@ struct RootView: View {
                     case .settings: SettingsView()
                     case .playSetup: PlaySetupView(path: $path)
                     case .game: GameContainerView()
+                    case .ballCustomizer: BallCustomizerView()
                     }
                 }
         }
