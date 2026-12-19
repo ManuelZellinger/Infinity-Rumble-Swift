@@ -1,14 +1,18 @@
 # Infinity Rumble — Apple (Swift) · **Hauptprojekt**
 
-iPhone · iPad · Mac (inkl. **Touch on Mac** / macOS 27).
+iPhone · iPad · Mac (Touch on Mac) · **watchOS companion**
 
-## Neu / prioritär
-- **Adaptive UI** (Size Class, Safe Area, max. Content-Breite)
-- **Touch targets ≥ 44 pt** (Touch on Mac Guidance 36 pt)
-- **`.directTouchSystemGesturesDisabled()`** im Spiel
-- **App Intents / Siri-Kurzbefehle**
-- Liquid Glass · TipKit · Handoff · GameKit · QR · Keyboard
+## Repos
+| Repo | Plattform |
+|------|-----------|
+| **dieses** | iOS / iPadOS / macOS |
+| [Infinity-Rumble-watchOS](https://github.com/ManuelZellinger/Infinity-Rumble-watchOS) | Apple Watch — Crown, Touch, Action Button |
+| [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android) | Android + Windows (Python/Kivy) — **nur was portierbar ist** |
 
-Details: [Docs/APPLE_APIS.md](Docs/APPLE_APIS.md) · Plist: `Supporting/Info-Touch.plist.example`
+## Apple-only (nicht auf Android/Windows nötig)
+Siri, App Intents, TipKit, Handoff, Game Center, system Liquid Glass, Touch on Mac, Digital Crown, Action Button
 
-Android/Windows (Python): [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android)
+## Shared Produkt
+Home, Freunde, QR-Payload, Play-Setup, Arena, Auto-Shoot, Tracer, Ball-Face/Pattern, Settings
+
+Docs: [Docs/APPLE_APIS.md](Docs/APPLE_APIS.md)
