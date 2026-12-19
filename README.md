@@ -1,18 +1,19 @@
-# Infinity Rumble — Apple (Swift) · **Hauptprojekt**
+# Infinity Rumble — Apple · **Hauptprojekt**
 
-iPhone · iPad · Mac (Touch on Mac) · **watchOS companion**
+Beste Designs und volle System-APIs auf **Apple**. Kernspiel auch auf Android/Windows.
 
-## Repos
-| Repo | Plattform |
-|------|-----------|
-| **dieses** | iOS / iPadOS / macOS |
-| [Infinity-Rumble-watchOS](https://github.com/ManuelZellinger/Infinity-Rumble-watchOS) | Apple Watch — Crown, Touch, Action Button |
-| [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android) | Android + Windows (Python/Kivy) — **nur was portierbar ist** |
+## Geräte
 
-## Apple-only (nicht auf Android/Windows nötig)
-Siri, App Intents, TipKit, Handoff, Game Center, system Liquid Glass, Touch on Mac, Digital Crown, Action Button
+| Gerät | Repo / Target |
+|-------|----------------|
+| iPhone · iPad · Mac | **dieses Repo** |
+| Apple Watch | [Infinity-Rumble-watchOS](https://github.com/ManuelZellinger/Infinity-Rumble-watchOS) |
+| Apple TV · Vision Pro | Shells in `Platform/TVOSSupport.swift` · `VisionOSSupport.swift` (Xcode Multiplatform Target) |
+| HomePod | nicht unterstützt |
+| Android · Windows | [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android) |
 
-## Shared Produkt
-Home, Freunde, QR-Payload, Play-Setup, Arena, Auto-Shoot, Tracer, Ball-Face/Pattern, Settings
+Details: [Docs/PLATFORMS.md](Docs/PLATFORMS.md) · APIs: [Docs/APPLE_APIS.md](Docs/APPLE_APIS.md)
 
-Docs: [Docs/APPLE_APIS.md](Docs/APPLE_APIS.md)
+## Design-Priorität
+1. **Apple** — Liquid Glass, native Typo, Haptics, Focus (tvOS), spatial (visionOS)
+2. **Android/Windows** — ähnliches Neon + Glass-**Klon**, gleiche Menüstruktur, kein Fake-Siri
