@@ -2,7 +2,7 @@ import SwiftUI
 
 enum AppScreen: Hashable {
     case home, friends, settings, playSetup, game, ballCustomizer, qrScanner
-    case shop, chests, quests, rankings
+    case shop, chests, quests, rankings, premium, passQuests
 }
 
 struct RootView: View {
@@ -25,29 +25,16 @@ struct RootView: View {
                     }
                     case .shop: ShopView()
                     case .chests: ChestView()
-                    case .quests: QuestsView()
+                    case .quests: PassQuestsView()
                     case .rankings: RankingsView()
+                    case .premium: PremiumShopView()
+                    case .passQuests: PassQuestsView()
                     }
                 }
         }
         .tint(appState.accent)
         .onAppear {
-            consumeDeepLink()
-            if !appState.integrityOK() {
-                // Soft recovery: reseal current values (server authority later)
-                appState.reseal()
-            }
-        }
-        .onChange(of: IRDeepLink.pending != nil) { _, _ in consumeDeepLink() }
-    }
-
-    private func consumeDeepLink() {
-        guard let t = IRDeepLink.pending else { return }
-        IRDeepLink.pending = nil
-        switch t {
-        case .playSetup: path.append(AppScreen.playSetup)
-        case .friends: path.append(AppScreen.friends)
-        case .settings: path.append(AppScreen.settings)
+            if !appState.integrityOK() { appState.reseal() }
         }
     }
 }

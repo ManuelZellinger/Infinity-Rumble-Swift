@@ -1,23 +1,25 @@
-# Economy · Star Drop · Big Box · Anti-Tamper
+# Economy · Pass · Premium · Tokens
 
-## Currencies
-- **Farbkübel** — from matches (placement)
-- **Münzen** — quests, loot, starting 50
+## Infinity Rumble Pass — **9,99 €**
+- Product ID: `com.infinityrumble.pass.season`
+- **2× Quest-Münzen**
+- **2× Season-Tokens**
+- Quest-Karten **skip**
+
+## Quest-Stapel
+- Immer **10 aktive** Quests
+- Unendlicher Stapel: erledigt → nächste nachgelegt
+
+## Token-Track (Brawl-ähnlich)
+- Tokens aus Quests
+- Meilensteine (50, 100, … 500, …)
+- Bei genug Tokens: **3 Optionen** (nur Items, die du noch nicht hast)
+- Frühe Unlocks eher gewöhnlich
+
+## Premium (Echtgeld)
+- Special Skins mit **Powers** (Knockback, Firerate, Shield, Speed)
+- Münz-Packs 0,99 € … 19,99 €
+- Vor Release: echte **StoreKit 2** Käufe (aktuell Simulation)
 
 ## Chests
-| Type | Trigger | Contents |
-|------|---------|----------|
-| **Star Drop** | every **10** buckets | 1 item · tap 1–3 preview rarity · 4th opens |
-| **Big Box** | every **100** buckets | **1–20** items (random count) |
-
-Rarity (Common→Legendary) changes **odds only**, not item count.
-Legendary luck bias → much higher chance of good rolls; Common can still roll high, but rarely.
-
-## Shop unlocks
-Items need **bucket threshold** + optional **coin price**.
-Rarity colors: Blue / Purple / Pink / Red / **Gold**.
-
-## Security
-- Local SHA256 seal over playerId + coins + buckets + chest claims
-- Real anti-cheat = **server authority** on Cross-Play rewards (clients propose, server grants)
-- Local seal only detects casual UserDefaults edits
+- Star Drop / 10 Kübel · Big Box / 100 Kübel (1–20 Items)
