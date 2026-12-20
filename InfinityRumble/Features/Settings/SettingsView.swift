@@ -10,7 +10,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     glassSection
-                    comfortSection
+                    motionSection
                     gameplaySection
                     audioSection
                     appearanceSection
@@ -40,24 +40,18 @@ struct SettingsView: View {
         }
     }
 
-    private var comfortSection: some View {
+    private var motionSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Label(de ? "Komfort / Motion" : "Comfort / motion", systemImage: "brain.head.profile")
-                    .font(.headline)
-                Text(de
-                      ? "Weniger Kamerabewegung & Partikel — hilft gegen Unwohlsein (Vision Pro & schnelle Matches)."
-                      : "Less camera motion & particles — helps with discomfort (Vision Pro & fast matches).")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Label(de ? "Bewegung" : "Motion", systemImage: "figure.walk").font(.headline)
                 Toggle(de ? "Bewegung reduzieren" : "Reduce motion", isOn: $appState.reduceMotion)
                     .tint(.green)
                 Toggle(de ? "Partikel" : "Particles", isOn: $appState.particles)
                     .tint(.green)
                     .disabled(appState.reduceMotion)
                 if MotionComfort.systemReduceMotion {
-                    Text(de ? "System: Bewegung reduzieren ist an" : "System Reduce Motion is on")
-                        .font(.caption2).foregroundStyle(.orange)
+                    Text(de ? "System-Einstellung: Bewegung reduzieren" : "System setting: Reduce Motion")
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
             }
         }

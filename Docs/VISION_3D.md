@@ -1,17 +1,18 @@
-# 3D & Vision Pro
+# Vision Pro · Kopfdrehung (Apple APIs)
 
-## visionOS
-- `VisionImmersiveArena` — RealityKit floor, PBR balls, mixed immersion
-- `glassBackgroundEffect` on menus
-- Comfort: Reduce Motion + calmer camera (`MotionComfort`)
+## Head look / aim
+- **ARKit** `ARKitSession` + `WorldTrackingProvider`
+- `cameraFrameUpdates` → head/device transform
+- Forward vector = Blickrichtung
+- Reticle folgt dem Kopf; Kugel-Yaw richtet sich aus
 
-## iOS / macOS
-- SpriteKit gameplay (60 fps) + roll/face billboard
-- `SceneKitArenaFactory` — PBR sphere, HDR camera, lighting (upgrade path)
+Immersive view itself already follows the user's head via the system; we use the tracking API for **gameplay aim**.
 
-## watchOS
-- Digital Crown + `WKInterfaceDevice` haptics (`WatchComfort`)
-- No full 3D arena — companion controls
+## APIs
+- RealityKit `RealityView`
+- ARKit World Tracking
+- SwiftUI `glassBackgroundEffect` (visionOS)
 
-## Android / Windows / Web
-- 2.5D / Canvas; same game rules; not Vision immersion
+## Not included
+- No custom "nausea / Kopfweh" mode (removed)
+- Only standard Reduce Motion accessibility
