@@ -1,18 +1,20 @@
-# Alle unterstützten Systeme
+# Alle Systeme
 
-| System | Projekt | Liquid Glass |
-|--------|---------|--------------|
-| **iPhone / iPad (iOS)** | Infinity-Rumble-Swift | **Native** `glassEffect` · Regular / Clear · Interactive · GlassEffectContainer |
-| **Mac (macOS)** | dasselbe Swift-Projekt | Native Glass + Keyboard / Touch on Mac |
-| **Vision Pro** | Swift + visionOS | `glassBackgroundEffect` + glassEffect |
-| **Apple TV** | Swift tvOS shell | Focus UI |
-| **Apple Watch** | Infinity-Rumble-watchOS | Kompakt, kein Full Glass |
-| **Android** | Infinity-Rumble-Android (Kivy) | **Klon** (Specular, Glow, chromatischer Rand, Press) |
-| **Windows** | dasselbe Kivy-Projekt | **Klon** (wie Android) |
+| System | Repo | UI / Glass |
+|--------|------|-----------|
+| iPhone / iPad | **Swift** | Native Liquid Glass |
+| Mac | **Swift** | Native Glass |
+| Vision Pro | **Swift** | glassBackgroundEffect |
+| Apple TV | **Swift** shell | Focus |
+| Apple Watch | **watchOS** | kompakt |
+| Android | **Android/Kivy** | Glass-Klon |
+| Windows | **Android/Kivy** | Glass-Klon |
+| Linux / Chromebook / Browser | **Web** | CSS glass |
 
-## Design-Priorität
-1. **iOS/Swift = perfekt** (echte Apple-APIs)
-2. Android/Windows = **ähnlich & cool**, nicht pixelgleich
+## Repos
+- https://github.com/ManuelZellinger/Infinity-Rumble-Swift
+- https://github.com/ManuelZellinger/Infinity-Rumble-Android
+- https://github.com/ManuelZellinger/Infinity-Rumble-watchOS
+- https://github.com/ManuelZellinger/Infinity-Rumble-Web
 
-## Cross-Play
-Ein WebSocket-Protokoll für alle Clients → `Docs/CROSSPLAY.md`
+Cross-Play: gemeinsames WebSocket-JSON auf allen Clients.

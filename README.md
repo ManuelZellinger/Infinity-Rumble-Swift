@@ -1,13 +1,10 @@
-# Infinity Rumble — Apple (Swift) · Hauptprojekt
+# Infinity Rumble — Apple (Swift)
 
-**Liquid Glass:** native `glassEffect` + Interactive + Container (iOS/macOS/visionOS 26+).
+Native Liquid Glass · Cross-Play mit Android, Windows **und Web**.
 
-**Plattformen:** iPhone · iPad · Mac · Vision · TV · Watch (Companion)  
-**Cross-Play:** Android & Windows über gemeinsames WebSocket-Protokoll
-
-| Anderes OS | Repo |
-|------------|------|
-| Android + **Windows** | [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android) |
+| Client | Repo |
+|--------|------|
+| iOS / macOS / visionOS | **dieses** |
 | watchOS | [Infinity-Rumble-watchOS](https://github.com/ManuelZellinger/Infinity-Rumble-watchOS) |
-
-Docs: [PLATFORMS](Docs/PLATFORMS.md) · [CROSSPLAY](Docs/CROSSPLAY.md) · [GAME_MODES](Docs/GAME_MODES.md)
+| Android + Windows | [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android) |
+| Browser (jedes OS) | [Infinity-Rumble-Web](https://github.com/ManuelZellinger/Infinity-Rumble-Web) |
