@@ -1,10 +1,21 @@
-# Infinity Rumble — Apple (Swift)
+# Infinity Rumble — Apple (2,5D)
 
-Native Liquid Glass · Cross-Play mit Android, Windows **und Web**.
+SpriteKit-Arena · SwiftUI · Shop/Pass · Cross-Play
 
-| Client | Repo |
-|--------|------|
-| iOS / macOS / visionOS | **dieses** |
-| watchOS | [Infinity-Rumble-watchOS](https://github.com/ManuelZellinger/Infinity-Rumble-watchOS) |
-| Android + Windows | [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android) |
-| Browser (jedes OS) | [Infinity-Rumble-Web](https://github.com/ManuelZellinger/Infinity-Rumble-Web) |
+| Plattform | Dieses Repo |
+|-----------|-------------|
+| iPhone / iPad | ✅ 2,5D Arena |
+| Mac | ✅ Touch + Tastatur |
+| tvOS | ✅ Focus/Remote |
+| watchOS | separates Repo (Companion) |
+| **Vision Pro 3D** | **[Infinity-Rumble-Vision](https://github.com/ManuelZellinger/Infinity-Rumble-Vision)** |
+
+## Modi
+- **Box** — schrumpfen, fallen, Handschuhe, Krone
+- **Schießen** — schrumpfen, Waffen, Block-Deckung, kein Fall
+- **Farbe** — feste Map, 120s, Einfärben
+
+## Effizient gehalten
+- Kein RealityKit-Duplikat hier
+- Economy/Shop modular
+- WebSocket Cross-Play wie Android/Web

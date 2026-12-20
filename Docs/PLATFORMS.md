@@ -1,10 +1,11 @@
-# Systeme + 3D
+# Apple-Ziele
 
-| System | 3D |
-|--------|-----|
-| iOS/macOS | SpriteKit roll + glass · SceneKit-Bridge vorbereitet |
-| visionOS | RealityKit-Pfad geplant |
-| Android/Windows | 2D Canvas-ähnlich, gleiche Logik |
-| Web | Canvas |
+| Device | Engine |
+|--------|--------|
+| iPhone, iPad | SpriteKit 2,5D |
+| Mac | SpriteKit + Tastatur/Touch |
+| Apple TV | SpriteKit + Focus |
+| Watch | Companion-Repo |
+| Vision Pro | **Infinity-Rumble-Vision** (RealityKit) |
 
-Cross-Play: siehe DEPLOY_CROSSPLAY.md — Server nur noch hosten/FTP.
+Android/Windows/Web: andere Repos, gleiches JSON-Protokoll.
