@@ -85,7 +85,6 @@ final class AppState: ObservableObject {
         teamCount = defaults.object(forKey: "teamCount") as? Int ?? 2
         perTeam = defaults.object(forKey: "perTeam") as? Int ?? 3
         serverURL = defaults.string(forKey: "serverURL") ?? serverURL
-        joystickSize = defaults.object(forKey: "joystickSize") as? Double.map { CGFloat($0) } ?? 1
         if let raw = defaults.object(forKey: "joystickSize") as? Double {
             joystickSize = CGFloat(raw)
         }
