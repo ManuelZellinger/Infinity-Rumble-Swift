@@ -2,7 +2,7 @@ import SwiftUI
 
 enum AppScreen: Hashable {
     case home, friends, settings, playSetup, game, ballCustomizer, qrScanner
-    case shop, chests, quests, rankings, premium, passQuests
+    case shop, chests, quests, rankings, premium, passQuests, emotes
 }
 
 struct RootView: View {
@@ -20,15 +20,13 @@ struct RootView: View {
                     case .playSetup: PlaySetupView(path: $path)
                     case .game: GameContainerView()
                     case .ballCustomizer: BallCustomizerView()
-                    case .qrScanner: QRScannerView { name in
-                        appState.addFriend(name: name)
-                    }
+                    case .qrScanner: QRScannerView { name in appState.addFriend(name: name) }
                     case .shop: ShopView()
                     case .chests: ChestView()
-                    case .quests: PassQuestsView()
+                    case .quests, .passQuests: PassQuestsView()
                     case .rankings: RankingsView()
                     case .premium: PremiumShopView()
-                    case .passQuests: PassQuestsView()
+                    case .emotes: EmoteShopView()
                     }
                 }
         }
