@@ -1,139 +1,377 @@
 import SwiftUI
 import TipKit
 
+/// Game-style Home Hub — klar, schnell, nicht nur eine Button-Liste.
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @Binding var path: NavigationPath
     @Environment(\.horizontalSizeClass) private var hSize
-    @State private var pulse = false
+    @State private var appear = false
     private let playTip = PlayTip()
+
+    private var de: Bool { appState.language == "de" }
 
     var body: some View {
         ZStack {
             NeonBackground(animated: !appState.reduceMotion && appState.particles)
             ScrollView {
-                VStack(spacing: 16) {
-                    profileCard
-                    titleBlock
+                VStack(spacing: 14) {
+                    topBar
+                    heroPlay
+                    modeStrip
+                    statsRow
                     TipView(playTip)
                         .tipBackground(.ultraThinMaterial)
-                    menuButtons
+                        .opacity(0.95)
+                    actionGrid
+                    footerNote
                 }
-                .padding(.horizontal, hSize == .compact ? 16 : 28)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
+                .padding(.horizontal, hSize == .compact ? 14 : 24)
+                .padding(.top, 10)
+                .padding(.bottom, 28)
                 .irAdaptiveWidth()
+                .opacity(appear ? 1 : 0)
+                .offset(y: appear ? 0 : 12)
             }
             .scrollIndicators(.hidden)
         }
         .toolbar(.hidden, for: .navigationBar)
         .irHandoff(type: IRUserActivity.playType, title: "Infinity Rumble")
+        .onAppear {
+            withAnimation(appState.reduceMotion ? .none : .spring(response: 0.45, dampingFraction: 0.86)) {
+                appear = true
+            }
+        }
     }
 
-    /// Profil: Bild · Name · ID · Farbkübel
-    private var profileCard: some View {
-        HStack(spacing: 14) {
+    // MARK: - Top profile bar
+
+    private var topBar: some View {
+        HStack(spacing: 12) {
             ZStack {
                 Circle()
                     .fill(LinearGradient(colors: [.cyan, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 56, height: 56)
+                    .frame(width: 48, height: 48)
                 Text(avatarLetter)
-                    .font(.title.bold())
+                    .font(.title2.bold())
                     .foregroundStyle(.white)
             }
-            .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 2))
+            .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1.5))
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(appState.profile?.displayName ?? appState.t("Gast", "Guest"))
-                    .font(.headline)
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 Text("ID \(appState.playerID)")
-                    .font(.caption.monospaced())
+                    .font(.caption2.monospaced())
                     .foregroundStyle(.secondary)
             }
-            Spacer()
-            // Farbkübel
-            HStack(spacing: 6) {
-                Image(systemName: "paintbucket.fill")
-                    .font(.title3)
-                    .foregroundStyle(
-                        LinearGradient(colors: [.pink, .orange, .yellow], startPoint: .top, endPoint: .bottom)
-                    )
+
+            Spacer(minLength: 8)
+
+            Label {
                 Text("\(appState.paintBuckets)")
-                    .font(.title3.weight(.bold).monospacedDigit())
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+            } icon: {
+                Image(systemName: "paintbucket.fill")
+                    .foregroundStyle(LinearGradient(colors: [.pink, .orange], startPoint: .top, endPoint: .bottom))
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .irGlass(14)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .irGlass(12)
+
+            Button {
+                Haptics.light()
+                path.append(AppScreen.settings)
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 40, height: 40)
+            }
+            .buttonStyle(.plain)
+            .irGlass(12)
+            .irTouchTarget(44)
         }
-        .padding(14)
-        .irGlass(22)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .irGlass(20)
     }
 
     private var avatarLetter: String {
-        let n = appState.profile?.displayName ?? "?"
-        return String(n.prefix(1)).uppercased()
+        String((appState.profile?.displayName ?? "?").prefix(1)).uppercased()
     }
 
-    private var titleBlock: some View {
-        VStack(spacing: 6) {
-            Text("INFINITY")
-                .font(.system(size: hSize == .compact ? 34 : 42, weight: .black, design: .rounded))
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-                .foregroundStyle(LinearGradient(colors: [.cyan, .purple, .pink], startPoint: .leading, endPoint: .trailing))
-            Text("RUMBLE")
-                .font(.system(size: hSize == .compact ? 22 : 26, weight: .bold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.92))
+    // MARK: - Hero Play
+
+    private var heroPlay: some View {
+        Button {
+            Haptics.medium()
+            path.append(AppScreen.playSetup)
+        } label: {
+            ZStack(alignment: .bottomLeading) {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.cyan.opacity(0.55),
+                                Color.purple.opacity(0.75),
+                                Color.black.opacity(0.4)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .strokeBorder(
+                                LinearGradient(colors: [.white.opacity(0.5), .cyan.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                lineWidth: 1.2
+                            )
+                    )
+                    .frame(height: hSize == .compact ? 148 : 168)
+
+                // Decorative orbs (cheap, no blur)
+                Circle()
+                    .fill(Color.cyan.opacity(0.25))
+                    .frame(width: 90, height: 90)
+                    .offset(x: 40, y: -30)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .allowsHitTesting(false)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("INFINITY RUMBLE")
+                        .font(.caption.weight(.bold))
+                        .tracking(1.2)
+                        .foregroundStyle(.white.opacity(0.85))
+                    Text(de ? "Bereit für die Arena?" : "Ready for the arena?")
+                        .font(.title2.weight(.black))
+                        .foregroundStyle(.white)
+                    HStack(spacing: 8) {
+                        Image(systemName: "play.fill")
+                        Text(de ? "Jetzt spielen" : "Play now")
+                            .fontWeight(.bold)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.white.opacity(0.18), in: Capsule())
+                    .padding(.top, 4)
+                }
+                .padding(18)
+            }
         }
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .irGlass(hSize == .compact ? 22 : 26)
-        .scaleEffect(pulse && !appState.reduceMotion ? 1.015 : 1)
-        .onAppear {
-            guard !appState.reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { pulse = true }
-        }
+        .buttonStyle(ScalePressStyle())
+        .shadow(color: .cyan.opacity(0.28), radius: 16, y: 6)
     }
 
-    private var menuButtons: some View {
-        GlassEffectContainerIfAvailable(spacing: 40) {
-            VStack(spacing: 12) {
-                HomeButton(title: appState.t("Spielen", "Play"), icon: "play.fill", color: .cyan) {
-                    Haptics.light(); path.append(AppScreen.playSetup)
+    // MARK: - Mode strip (quick chips)
+
+    private var modeStrip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(de ? "Modi" : "Modes")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.leading, 4)
+
+            HStack(spacing: 8) {
+                ModeChip(title: de ? "Box" : "Box", icon: "hand.raised.fill", tint: .cyan) {
+                    appState.lastMode = "box"
+                    Haptics.light()
+                    path.append(AppScreen.playSetup)
                 }
-                HomeButton(title: appState.t("Freunde", "Friends"), icon: "person.2.fill", color: .purple) {
-                    Haptics.light(); path.append(AppScreen.friends)
+                ModeChip(title: de ? "Schießen" : "Shoot", icon: "target", tint: .red) {
+                    appState.lastMode = "block"
+                    Haptics.light()
+                    path.append(AppScreen.playSetup)
                 }
-                HomeButton(title: appState.t("Einstellungen", "Settings"), icon: "gearshape.fill", color: .orange) {
-                    Haptics.light(); path.append(AppScreen.settings)
+                ModeChip(title: de ? "Farbe" : "Paint", icon: "paintpalette.fill", tint: .pink) {
+                    appState.lastMode = "colorFight"
+                    Haptics.light()
+                    path.append(AppScreen.playSetup)
                 }
             }
         }
     }
+
+    // MARK: - Stats
+
+    private var statsRow: some View {
+        HStack(spacing: 8) {
+            StatTile(
+                title: de ? "Kübel" : "Buckets",
+                value: "\(appState.paintBuckets)",
+                icon: "paintbucket.fill",
+                tint: .orange
+            )
+            StatTile(
+                title: de ? "Freunde" : "Friends",
+                value: "\(appState.friends.count)",
+                icon: "person.2.fill",
+                tint: .purple
+            )
+            StatTile(
+                title: de ? "Modus" : "Mode",
+                value: shortMode,
+                icon: "flag.fill",
+                tint: .mint
+            )
+        }
+    }
+
+    private var shortMode: String {
+        switch appState.lastMode {
+        case "block": return de ? "Schuss" : "Shoot"
+        case "colorFight": return de ? "Farbe" : "Paint"
+        default: return "Box"
+        }
+    }
+
+    // MARK: - Action grid
+
+    private var actionGrid: some View {
+        GlassEffectContainerIfAvailable(spacing: 28) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                HubCard(
+                    title: de ? "Freunde" : "Friends",
+                    subtitle: de ? "QR · Rangliste" : "QR · ranking",
+                    icon: "person.2.fill",
+                    tint: .purple
+                ) {
+                    Haptics.light()
+                    path.append(AppScreen.friends)
+                }
+                HubCard(
+                    title: de ? "Kugel" : "Ball",
+                    subtitle: de ? "Gesicht · Muster" : "Face · pattern",
+                    icon: "circle.circle.fill",
+                    tint: .cyan
+                ) {
+                    Haptics.light()
+                    path.append(AppScreen.friends) // customizer lives under friends for now
+                }
+                HubCard(
+                    title: de ? "Cross-Play" : "Cross-Play",
+                    subtitle: "iOS · Android · Web",
+                    icon: "antenna.radiowaves.left.and.right",
+                    tint: .mint
+                ) {
+                    Haptics.light()
+                    path.append(AppScreen.playSetup)
+                }
+                HubCard(
+                    title: de ? "Settings" : "Settings",
+                    subtitle: de ? "Glass · Audio" : "Glass · audio",
+                    icon: "slider.horizontal.3",
+                    tint: .orange
+                ) {
+                    Haptics.light()
+                    path.append(AppScreen.settings)
+                }
+            }
+        }
+    }
+
+    private var footerNote: some View {
+        Text(de
+              ? "Tipp: Online-Server in Einstellungen · offline spielen Bots mit."
+              : "Tip: set server in Settings · offline uses bots.")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 4)
+    }
 }
 
-struct HomeButton: View {
+// MARK: - Components
+
+struct ModeChip: View {
     let title: String
     let icon: String
-    let color: Color
+    let tint: Color
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: icon).font(.title2.weight(.semibold)).foregroundStyle(color).frame(width: 34)
-                Text(title).font(.title3.weight(.semibold))
-                Spacer()
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+            VStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(tint)
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 14)
             .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .irGlass(20)
-        .irTouchTarget(48)
+        .buttonStyle(ScalePressStyle())
+        .irGlass(16)
+    }
+}
+
+struct StatTile: View {
+    let title: String
+    let value: String
+    let icon: String
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: icon)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(tint)
+            Text(value)
+                .font(.title3.weight(.bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .irGlass(16)
+    }
+}
+
+struct HubCard: View {
+    let title: String
+    let subtitle: String
+    let icon: String
+    let tint: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: icon)
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 36, height: 36)
+                    .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text(title)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.primary)
+                Text(subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScalePressStyle())
+        .irGlass(18)
+        .irTouchTarget(44)
+    }
+}
+
+struct ScalePressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
