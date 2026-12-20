@@ -1,9 +1,9 @@
 import Foundation
 import AVFoundation
-import simd
+import CoreGraphics
 
-/// Positional game audio. Mono sources + listener orientation → direction of action.
-/// On devices without spatial rendering, AVAudioEngine downmixes safely (stereo/mono).
+/// Millimeter-precise positional SFX. Mono sources → AVAudioEnvironmentNode.
+/// Atmos/Spatial when hardware supports it; automatic stereo/mono downmix otherwise.
 @MainActor
 final class SpatialAudioEngine {
     static let shared = SpatialAudioEngine()
@@ -13,6 +13,9 @@ final class SpatialAudioEngine {
     private var players: [String: AVAudioPlayerNode] = [:]
     private var buffers: [String: AVAudioPCMBuffer] = [:]
     private var started = false
+
+    /// 1.0 = positions in meters. Arena pixels → mm via scale.
+    private let metersPerPixel: Float = 0.001
 
     enum SFX: String, CaseIterable {
         case uiClick = "01_ui_neon_glass_click_mono_source_48k_24bit"
@@ -34,19 +37,23 @@ final class SpatialAudioEngine {
         guard !started else { return }
         do {
             let session = AVAudioSession.sharedInstance()
+            // .default allows system Spatial/Atmos route when available
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
-        } catch { }
+        } catch { /* non-fatal */ }
 
         engine.attach(environment)
+        let mono = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)
         engine.connect(environment, to: engine.mainMixerNode, format: nil)
         environment.renderingAlgorithm = .auto
-        environment.listenerPosition = AVAudio3DPoint(x: 0, y: 0, z: 0)
-        environment.listenerAngularOrientation = AVAudio3DAngularOrientation(yaw: 0, pitch: 0, roll: 0)
+        environment.distanceAttenuationParameters.distanceAttenuationModel = .inverse
+        environment.distanceAttenuationParameters.referenceDistance = 0.15 // 15 cm
+        environment.distanceAttenuationParameters.maximumDistance = 25
+        environment.distanceAttenuationParameters.rolloffFactor = 1.2
+        environment.listenerPosition = .init(x: 0, y: 0, z: 0)
+        environment.listenerAngularOrientation = .init(yaw: 0, pitch: 0, roll: 0)
 
-        for s in SFX.allCases {
-            preload(s.rawValue)
-        }
+        SFX.allCases.forEach { preload($0.rawValue) }
 
         do {
             try engine.start()
@@ -54,51 +61,59 @@ final class SpatialAudioEngine {
         } catch {
             started = false
         }
+        _ = mono
     }
 
     private func preload(_ name: String) {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "wav")
-                ?? Bundle.main.url(forResource: name, withExtension: "wav", subdirectory: "Audio/Mono") else {
-            return
-        }
-        guard let file = try? AVAudioFile(forReading: url) else { return }
+        let url =
+            Bundle.main.url(forResource: name, withExtension: "wav")
+            ?? Bundle.main.url(forResource: name, withExtension: "wav", subdirectory: "Audio/Mono")
+        guard let url,
+              let file = try? AVAudioFile(forReading: url) else { return }
         let format = file.processingFormat
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(file.length)) else { return }
-        do {
-            try file.read(into: buffer)
-        } catch { return }
+        do { try file.read(into: buffer) } catch { return }
         buffers[name] = buffer
 
         let player = AVAudioPlayerNode()
         engine.attach(player)
-        // Mono → environment for spatial; engine handles device capability
         engine.connect(player, to: environment, format: format)
-        player.position = AVAudio3DPoint(x: 0, y: 0, z: 0)
+        player.position = .init(x: 0, y: 0, z: 0)
         players[name] = player
     }
 
-    /// Play SFX at world offset relative to listener (meters-ish).
-    func play(_ sfx: SFX, x: Float = 0, y: Float = 0, z: Float = 0, volume: Float = 1) {
+    /// Position in **meters** relative to listener (1 mm = 0.001 m).
+    func play(_ sfx: SFX, xMeters: Float = 0, yMeters: Float = 0, zMeters: Float = 0, volume: Float = 1) {
         if !started { start() }
-        guard let player = players[sfx.rawValue], let buffer = buffers[sfx.rawValue] else {
-            // Fallback: system click if asset missing
-            return
-        }
-        player.position = AVAudio3DPoint(x: x, y: y, z: z)
+        guard let player = players[sfx.rawValue], let buffer = buffers[sfx.rawValue] else { return }
+        player.position = AVAudio3DPoint(x: xMeters, y: yMeters, z: zMeters)
         player.volume = max(0, min(1, volume))
         if player.isPlaying { player.stop() }
         player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
-        player.play()
+        if !player.isPlaying { player.play() } else { player.play() }
+    }
+
+    /// Millimeter offsets relative to listener.
+    func playMM(_ sfx: SFX, xMM: Float, yMM: Float = 0, zMM: Float, volume: Float = 1) {
+        play(sfx, xMeters: xMM * 0.001, yMeters: yMM * 0.001, zMeters: zMM * 0.001, volume: volume)
+    }
+
+    /// SpriteKit/arena points → mm-accurate relative audio (Y up in audio = slight height).
+    func playAtArena(sfx: SFX, world: CGPoint, listener: CGPoint, heightMM: Float = 0) {
+        let dxPx = Float(world.x - listener.x)
+        let dyPx = Float(world.y - listener.y)
+        // Screen Y → world -Z (forward); scale px → meters via mm precision
+        let xM = dxPx * metersPerPixel
+        let zM = -dyPx * metersPerPixel
+        let yM = heightMM * 0.001
+        play(sfx, xMeters: xM, yMeters: yM, zMeters: zM)
     }
 
     func setListenerYawDegrees(_ yaw: Float) {
         environment.listenerAngularOrientation = AVAudio3DAngularOrientation(yaw: yaw, pitch: 0, roll: 0)
     }
 
-    /// Map arena point (SpriteKit) to relative audio position.
-    func playAtArena(sfx: SFX, world: CGPoint, listener: CGPoint, scale: Float = 0.01) {
-        let dx = Float(world.x - listener.x) * scale
-        let dz = Float(world.y - listener.y) * scale
-        play(sfx, x: dx, y: 0, z: -dz)
+    func setListenerPosition(x: Float, y: Float, z: Float) {
+        environment.listenerPosition = AVAudio3DPoint(x: x, y: y, z: z)
     }
 }

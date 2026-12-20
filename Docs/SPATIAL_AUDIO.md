@@ -1,18 +1,18 @@
-# Spatial / Dolby Atmos
+# Spatial / Dolby Atmos (mm-genau)
 
-## Prinzip
-- **Mono-Quellen** an 3D-Position (wo das Geschehen ist)
-- Listener = Spieler / Kopf (Vision)
-- Gerät + OS mischen zu Atmos / Spatial / Stereo / Mono
+## Genauigkeit
+- Intern: **Meter** (1 mm = 0.001 m)
+- API: `playMM(xMM:zMM:)` oder `playAtArena` (Pixel → mm über `metersPerPixel = 0.001`)
+- Dämpfung: Inverse, Reference 15 cm, Max 25 m
 
-## Apple
-- iPhone/iPad/Mac/tvOS: `AVAudioEngine` + `AVAudioEnvironmentNode` (`.renderingAlgorithm = .auto`)
-- Vision Pro: zusätzlich RealityKit `SpatialAudioComponent` an Entities
-- AirPods / Home Theatre: System kann zu **Spatial Audio / Atmos** upmixen
+## Kompatibilität
+| Output | Verhalten |
+|--------|-----------|
+| AirPods / Spatial / Atmos AVR | System Spatial / Atmos |
+| Stereo Lautsprecher | Stereo-Pan aus 3D |
+| Mono | Downmix, kein Crash |
 
-## Android
-- Android Q+: `Spatializer` / `AudioAttributes` USAGE_GAME
-- Sonst Stereo-Pan nach Richtung
+`renderingAlgorithm = .auto` — keine Geräte-Sonderfälle nötig.
 
-## Assets
-User-Paket `Infinity_Rumble_3D_Atmos_Ready_Audio.zip` — **mono_source** Dateien in Bundle legen.
+## Bundle
+Nur **mono** `*_mono_source_48k_24bit.wav` in `Audio/Mono/`.
