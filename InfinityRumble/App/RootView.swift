@@ -2,6 +2,7 @@ import SwiftUI
 
 enum AppScreen: Hashable {
     case home, friends, settings, playSetup, game, ballCustomizer, qrScanner
+    case shop, chests, quests, rankings
 }
 
 struct RootView: View {
@@ -22,11 +23,21 @@ struct RootView: View {
                     case .qrScanner: QRScannerView { name in
                         appState.addFriend(name: name)
                     }
+                    case .shop: ShopView()
+                    case .chests: ChestView()
+                    case .quests: QuestsView()
+                    case .rankings: RankingsView()
                     }
                 }
         }
         .tint(appState.accent)
-        .onAppear { consumeDeepLink() }
+        .onAppear {
+            consumeDeepLink()
+            if !appState.integrityOK() {
+                // Soft recovery: reseal current values (server authority later)
+                appState.reseal()
+            }
+        }
         .onChange(of: IRDeepLink.pending != nil) { _, _ in consumeDeepLink() }
     }
 
