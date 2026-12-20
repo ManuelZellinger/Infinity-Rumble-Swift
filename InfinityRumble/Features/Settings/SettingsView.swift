@@ -2,19 +2,13 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
+    private var de: Bool { appState.language == "de" }
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.93).ignoresSafeArea()
+            NeonBackground(animated: !appState.reduceMotion && appState.particles)
             ScrollView {
                 VStack(spacing: 14) {
-                    Text(appState.t(
-                        "Liquid Glass: Apple-API (Regular / Clear / Aus). Kein freier Transparenz-Slider.",
-                        "Liquid Glass: Apple API (Regular / Clear / Off). No free transparency slider."
-                    ))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-
                     glassSection
                     gameplaySection
                     audioSection
@@ -22,27 +16,33 @@ struct SettingsView: View {
                     languageSection
                     serverSection
                 }
-                .padding(18)
+                .padding(16)
+                .irAdaptiveWidth()
             }
         }
-        .navigationTitle(appState.t("Einstellungen", "Settings"))
+        .navigationTitle(de ? "Einstellungen" : "Settings")
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { appState.save() }
+        .onDisappear { appState.persistSettings() }
     }
 
     private var glassSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Label("Liquid Glass", systemImage: "rectangle.on.rectangle.angled").font(.headline)
-                Picker("", selection: $appState.glassStyle) {
-                    ForEach(LiquidGlassStyle.allCases) { s in
-                        Text(s.label(appState.language == "de")).tag(s)
+                Label("Liquid Glass", systemImage: "rectangle.on.rectangle.angled")
+                    .font(.headline)
+                Text(de
+                      ? "iOS nutzt Apple glassEffect (Regular / Clear / Interactive). Android & Windows: visueller Klon."
+                      : "iOS uses Apple glassEffect. Android & Windows: visual clone.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Picker("", selection: $appState.glassVariant) {
+                    ForEach(IRGlassPreset.allCases) { p in
+                        Text(p.label(de)).tag(p.rawValue)
                     }
                 }
                 .pickerStyle(.segmented)
-                Toggle(appState.t("Interaktiv", "Interactive"), isOn: $appState.glassInteractive).tint(.green)
-                Toggle("Accent Tint", isOn: $appState.glassTintEnabled).tint(.green)
-                Text("Preview").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding().irGlass(14)
+                Toggle(de ? "Bewegung reduzieren" : "Reduce motion", isOn: $appState.reduceMotion)
+                    .tint(.green)
             }
         }
     }
@@ -50,16 +50,17 @@ struct SettingsView: View {
     private var gameplaySection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Label("Gameplay", systemImage: "gamecontroller").font(.headline)
+                Label(de ? "Gameplay" : "Gameplay", systemImage: "gamecontroller")
+                    .font(.headline)
                 Toggle("Auto-Focus", isOn: $appState.autoFocus).tint(.green)
                 Toggle("Auto-Shoot", isOn: $appState.autoShoot).tint(.green)
-                Toggle(appState.t("Schuss-Tracer", "Shot tracers"), isOn: $appState.tracers).tint(.green)
-                Toggle(appState.t("Partikel", "Particles"), isOn: $appState.particles).tint(.green)
-                Text(appState.t("Joystick-Größe", "Joystick size")).font(.subheadline)
+                Toggle(de ? "Schuss-Tracer" : "Shot tracers", isOn: $appState.tracers).tint(.green)
+                Toggle(de ? "Partikel" : "Particles", isOn: $appState.particles).tint(.green)
+                Text(de ? "Joystick-Größe" : "Joystick size").font(.subheadline)
                 Slider(value: $appState.joystickSize, in: 0.7...1.4, step: 0.05).tint(.cyan)
-                Picker(appState.t("Kamera", "Camera"), selection: $appState.cameraMode) {
-                    Text(appState.t("Nah", "Near")).tag(0)
-                    Text(appState.t("Weit", "Far")).tag(1)
+                Picker(de ? "Kamera" : "Camera", selection: $appState.cameraMode) {
+                    Text(de ? "Nah" : "Near").tag(0)
+                    Text(de ? "Weit" : "Far").tag(1)
                 }
             }
         }
@@ -69,8 +70,8 @@ struct SettingsView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Audio", systemImage: "speaker.wave.2.fill").font(.headline)
-                Toggle(appState.t("Soundeffekte", "Sound effects"), isOn: $appState.soundEffects).tint(.green)
-                Toggle(appState.t("Musik", "Music"), isOn: $appState.backgroundMusic).tint(.green)
+                Toggle(de ? "Soundeffekte" : "Sound effects", isOn: $appState.soundEffects).tint(.green)
+                Toggle(de ? "Musik" : "Music", isOn: $appState.backgroundMusic).tint(.green)
             }
         }
     }
@@ -78,10 +79,11 @@ struct SettingsView: View {
     private var appearanceSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Label(appState.t("Erscheinungsbild", "Appearance"), systemImage: "circle.lefthalf.filled").font(.headline)
+                Label(de ? "Erscheinungsbild" : "Appearance", systemImage: "circle.lefthalf.filled")
+                    .font(.headline)
                 Picker("", selection: $appState.theme) {
                     ForEach(AppTheme.allCases) { t in
-                        Text(t.label(appState.language == "de")).tag(t)
+                        Text(t.label(de)).tag(t)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -92,7 +94,7 @@ struct SettingsView: View {
     private var languageSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                Label(appState.t("Sprache", "Language"), systemImage: "globe").font(.headline)
+                Label(de ? "Sprache" : "Language", systemImage: "globe").font(.headline)
                 Picker("", selection: $appState.language) {
                     Text("Deutsch").tag("de")
                     Text("English").tag("en")
@@ -105,8 +107,12 @@ struct SettingsView: View {
     private var serverSection: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
-                Label("WebSocket", systemImage: "network").font(.headline)
-                TextField("wss://…", text: $appState.serverURL)
+                Label(de ? "Cross-Play Server" : "Cross-Play Server", systemImage: "network")
+                    .font(.headline)
+                Text(de ? "iOS + Android + Windows dieselbe URL" : "Same URL for iOS + Android + Windows")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                TextField("ws://… oder wss://…", text: $appState.serverURL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(.footnote)

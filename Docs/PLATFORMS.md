@@ -1,21 +1,18 @@
-# Apple-Ziele (kompatibel)
+# Alle unterstützten Systeme
 
-| Gerät | Target | Grafik / UI |
-|-------|--------|-------------|
-| iPhone | iOS | Liquid Glass API + Neon-Kugeln |
-| iPad | iPadOS | adaptive Breite |
-| Mac | macOS | Touch on Mac, Keyboard, Settings |
-| Apple Watch | watchOS Repo | Crown / Touch |
-| Apple TV | tvOS shell | Focus / Remote |
-| **Vision Pro** | visionOS | `glassBackgroundEffect`, WindowGroup, volumetrisches Fenster-Stub |
-| HomePod | — | nicht sinnvoll für Arena |
+| System | Projekt | Liquid Glass |
+|--------|---------|--------------|
+| **iPhone / iPad (iOS)** | Infinity-Rumble-Swift | **Native** `glassEffect` · Regular / Clear · Interactive · GlassEffectContainer |
+| **Mac (macOS)** | dasselbe Swift-Projekt | Native Glass + Keyboard / Touch on Mac |
+| **Vision Pro** | Swift + visionOS | `glassBackgroundEffect` + glassEffect |
+| **Apple TV** | Swift tvOS shell | Focus UI |
+| **Apple Watch** | Infinity-Rumble-watchOS | Kompakt, kein Full Glass |
+| **Android** | Infinity-Rumble-Android (Kivy) | **Klon** (Specular, Glow, chromatischer Rand, Press) |
+| **Windows** | dasselbe Kivy-Projekt | **Klon** (wie Android) |
 
-## Kugel-Look
-- **SwiftUI UI:** echtes `glassEffect` (iOS/macOS/visionOS 26+)
-- **Arena (SpriteKit):** `NeonBallFactory` — Neon-Glow, Specular, chromatischer Rand, Visor-Gesicht (Liquid-Glass-*Look*, weil SpriteKit kein system glassEffect hat)
+## Design-Priorität
+1. **iOS/Swift = perfekt** (echte Apple-APIs)
+2. Android/Windows = **ähnlich & cool**, nicht pixelgleich
 
-## Flüssigkeit
-- 60 fps Preferred
-- Velocity smoothing
-- Camera damping
-- Physics damping erhöht
+## Cross-Play
+Ein WebSocket-Protokoll für alle Clients → `Docs/CROSSPLAY.md`

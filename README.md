@@ -1,15 +1,13 @@
-# Infinity Rumble — Apple (max polish)
+# Infinity Rumble — Apple (Swift) · Hauptprojekt
 
-## Grafik
-- **Neon-Kugeln** mit Glow, Specular, chromatischem Rand (`NeonBallFactory`)
-- UI: **Liquid Glass** via Apple `glassEffect` wo verfügbar, sonst Material + Neon-Rand
-- Arena: Grid, pulsierende Map, Muzzle/Impact-FX, 60 fps, weiche Kamera
+**Liquid Glass:** native `glassEffect` + Interactive + Container (iOS/macOS/visionOS 26+).
 
-## visionOS / Multi-Device
-Window + `glassBackgroundEffect` · volumetrisches Fenster-Stub · siehe `Docs/PLATFORMS.md`
+**Plattformen:** iPhone · iPad · Mac · Vision · TV · Watch (Companion)  
+**Cross-Play:** Android & Windows über gemeinsames WebSocket-Protokoll
 
-## Spiel
-Richtungssperre · Autofocus · Auto-Shoot · Box/Schießen/Farbkampf · Bots · Farbkübel
+| Anderes OS | Repo |
+|------------|------|
+| Android + **Windows** | [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android) |
+| watchOS | [Infinity-Rumble-watchOS](https://github.com/ManuelZellinger/Infinity-Rumble-watchOS) |
 
-Watch: [Infinity-Rumble-watchOS](https://github.com/ManuelZellinger/Infinity-Rumble-watchOS)  
-Android/Windows: [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android)
+Docs: [PLATFORMS](Docs/PLATFORMS.md) · [CROSSPLAY](Docs/CROSSPLAY.md) · [GAME_MODES](Docs/GAME_MODES.md)
