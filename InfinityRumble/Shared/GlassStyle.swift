@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Liquid Glass (system API when available) + solid fallbacks
+// MARK: - Flüssigeres Liquid Glass + Fallbacks
 
 struct GlassCard<Content: View>: View {
     @EnvironmentObject private var appState: AppState
@@ -15,7 +15,7 @@ struct GlassCard<Content: View>: View {
         content()
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(IRGlassModifier(corner: 20, forceMaterial: reduceTransparency || appState.glassVariant == 2))
+            .modifier(IRGlassModifier(corner: 22, forceMaterial: reduceTransparency || appState.glassVariant == 2))
     }
 }
 
@@ -33,14 +33,41 @@ struct IRGlassModifier: ViewModifier {
                 .glassEffect(glassStyle, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
         } else {
             content
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+                .background {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: corner, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                        RoundedRectangle(cornerRadius: corner, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        .white.opacity(0.14),
+                                        .clear,
+                                        .cyan.opacity(0.06)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    }
+                }
                 .overlay(
                     RoundedRectangle(cornerRadius: corner, style: .continuous)
                         .strokeBorder(
-                            LinearGradient(colors: [.white.opacity(0.35), .cyan.opacity(0.2), .purple.opacity(0.25)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                            lineWidth: 1
+                            LinearGradient(
+                                colors: [
+                                    .white.opacity(0.45),
+                                    .cyan.opacity(0.25),
+                                    .purple.opacity(0.2),
+                                    .white.opacity(0.1)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.2
                         )
                 )
+                .shadow(color: .cyan.opacity(0.12), radius: 12, y: 4)
         }
     }
 
@@ -48,7 +75,7 @@ struct IRGlassModifier: ViewModifier {
     private var glassStyle: Glass {
         switch appState.glassVariant {
         case 1: return .clear.interactive()
-        default: return .regular.tint(.cyan.opacity(0.35)).interactive()
+        default: return .regular.tint(.cyan.opacity(0.28)).interactive()
         }
     }
 }
@@ -86,6 +113,11 @@ enum Haptics {
     static func light() {
         #if canImport(UIKit) && !os(watchOS)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        #endif
+    }
+    static func medium() {
+        #if canImport(UIKit) && !os(watchOS)
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         #endif
     }
 }
