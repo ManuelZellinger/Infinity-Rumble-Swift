@@ -6,27 +6,22 @@ struct GameContainerView: View {
     @StateObject private var holder = GameSceneHolder()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var hSize
+    @State private var showResult = false
+    @State private var lastDelta = 0
+    @State private var botLine = ""
 
     var body: some View {
         ZStack {
             SpriteView(scene: holder.scene, options: [.allowsTransparency]).ignoresSafeArea()
             VStack {
-                HStack {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").frame(width: 44, height: 44)
-                    }
-                    .irGlass(18)
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(modeTitle).font(.caption.weight(.bold))
-                        Text(rulesHint).font(.caption2).foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .irGlass(16)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
+                topBar
                 Spacer()
+                if !botLine.isEmpty {
+                    Text(botLine)
+                        .font(.caption2)
+                        .padding(8)
+                        .irGlass(10)
+                }
                 controls
             }
         }
@@ -36,18 +31,101 @@ struct GameContainerView: View {
             onMove: { dx, dy in holder.scene.setMove(dx: dx, dy: dy) },
             onFire: { primaryAction() }
         )
-        .onAppear { holder.configure(from: appState) }
+        .onAppear {
+            holder.configure(from: appState)
+            let slots = max(2, appState.teamCount * appState.perTeam)
+            let session = MatchSession.startWithBots(
+                mode: GameModeID(rawValue: appState.lastMode) ?? .box,
+                totalSlots: slots,
+                humanName: appState.profile?.displayName ?? "You"
+            )
+            botLine = session.botNames.isEmpty
+                ? ""
+                : (appState.language == "de"
+                   ? "Bots: \(session.botNames.joined(separator: ", "))"
+                   : "Bots: \(session.botNames.joined(separator: ", "))")
+            holder.pendingSession = session
+        }
+        .sheet(isPresented: $showResult) {
+            resultSheet
+        }
+    }
+
+    private var topBar: some View {
+        HStack {
+            Button {
+                finishDemoMatch()
+            } label: {
+                Image(systemName: "xmark").frame(width: 44, height: 44)
+            }
+            .irGlass(18)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(modeTitle).font(.caption.weight(.bold))
+                Text(rulesHint).font(.caption2).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .irGlass(16)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+
+    private var resultSheet: some View {
+        VStack(spacing: 16) {
+            Text(appState.language == "de" ? "Match vorbei" : "Match over")
+                .font(.title2.bold())
+            HStack {
+                Image(systemName: "paintbucket.fill").foregroundStyle(.orange)
+                Text(lastDelta >= 0 ? "+\(lastDelta)" : "\(lastDelta)")
+                    .font(.largeTitle.monospacedDigit().bold())
+                    .foregroundStyle(lastDelta >= 0 ? .green : .red)
+            }
+            Text(appState.language == "de"
+                  ? "Farbkübel gesamt: \(appState.paintBuckets)"
+                  : "Total buckets: \(appState.paintBuckets)")
+                .foregroundStyle(.secondary)
+            Button(appState.language == "de" ? "Weiter" : "Done") {
+                showResult = false
+                dismiss()
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .padding(24)
+        .presentationDetents([.medium])
+    }
+
+    /// Demo: end match with plausible placement so rewards feel real
+    private func finishDemoMatch() {
+        var session = holder.pendingSession ?? MatchSession(
+            mode: GameModeID(rawValue: appState.lastMode) ?? .box,
+            localPlace: 2, teamRank: 2, originalTeamRank: 2, knockoutKing: false, botNames: []
+        )
+        let id = session.mode
+        switch id {
+        case .box:
+            session.localPlace = 1
+            session.knockoutKing = true
+        case .block:
+            session.localPlace = 2
+            session.teamRank = appState.teamCount > 1 ? 1 : nil
+        case .colorFight:
+            session.originalTeamRank = 1
+        }
+        let delta = session.paintDelta()
+        lastDelta = delta
+        appState.applyPaintReward(delta)
+        showResult = true
     }
 
     private var modeTitle: String {
-        GameModeID(rawValue: appState.lastMode)?.displayDE ?? appState.lastMode.uppercased()
+        GameModeID(rawValue: appState.lastMode)?.displayDE ?? appState.lastMode
     }
     private var rulesHint: String {
-        let id = GameModeID(rawValue: appState.lastMode) ?? .box
-        switch id {
-        case .box: return "Schrumpft · Fallen · Handschuhe · Krone"
-        case .block: return "Schrumpft · 2 Waffen · Block-Deckung · Bots"
-        case .colorFight: return "Map fest · Einfärben · Bots"
+        switch GameModeID(rawValue: appState.lastMode) ?? .box {
+        case .box: return appState.language == "de" ? "Schubsen · Fallen · Krone" : "Push · fall · crown"
+        case .block: return appState.language == "de" ? "2 Waffen · Deckung" : "Dual guns · cover"
+        case .colorFight: return appState.language == "de" ? "Einfärben · fest" : "Paint · fixed"
         }
     }
 
@@ -71,13 +149,10 @@ struct GameContainerView: View {
     }
 
     private var primaryIcon: String {
-        let id = GameModeID(rawValue: appState.lastMode) ?? .box
-        if id.rules.usesBoxingGloves { return "hand.raised.fill" }
-        return "target"
+        (GameModeID(rawValue: appState.lastMode) ?? .box).rules.usesBoxingGloves ? "hand.raised.fill" : "target"
     }
     private var primaryColor: Color {
-        let id = GameModeID(rawValue: appState.lastMode) ?? .box
-        return id.rules.usesBoxingGloves ? .cyan : .red
+        (GameModeID(rawValue: appState.lastMode) ?? .box).rules.usesBoxingGloves ? .cyan : .red
     }
     private func primaryAction() {
         let id = GameModeID(rawValue: appState.lastMode) ?? .box
@@ -103,7 +178,7 @@ struct VirtualJoystick: View {
                 .onChanged { v in
                     let maxR = size * 0.32
                     var d = v.translation
-                    let len = sqrt(d.width * d.width + d.height * d.height)
+                    let len = hypot(d.width, d.height)
                     if len > maxR { d.width *= maxR / len; d.height *= maxR / len }
                     drag = d
                     onMove(d.width / maxR, -d.height / maxR)
@@ -116,6 +191,7 @@ struct VirtualJoystick: View {
 @MainActor
 final class GameSceneHolder: ObservableObject {
     let scene: ArenaScene
+    var pendingSession: MatchSession?
     init() {
         scene = ArenaScene(size: CGSize(width: 900, height: 1400))
         scene.scaleMode = .resizeFill

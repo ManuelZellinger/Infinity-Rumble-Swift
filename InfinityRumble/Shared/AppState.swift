@@ -6,16 +6,26 @@ struct PlayerProfile: Codable, Equatable {
     var lastName: String
     var faceId: Int
     var patternId: Int
-    var displayName: String { "\(firstName) \(lastName)".trimmingCharacters(in: .whitespaces) }
+    var displayName: String {
+        "\(firstName) \(lastName)".trimmingCharacters(in: .whitespaces)
+    }
 }
 
-enum AppTheme: String, CaseIterable {
+enum AppTheme: String, CaseIterable, Identifiable {
     case system, light, dark
+    var id: String { rawValue }
     var colorScheme: ColorScheme? {
         switch self {
         case .system: return nil
         case .light: return .light
         case .dark: return .dark
+        }
+    }
+    func label(_ de: Bool) -> String {
+        switch self {
+        case .system: return de ? "System" : "System"
+        case .light: return de ? "Hell" : "Light"
+        case .dark: return de ? "Dunkel" : "Dark"
         }
     }
 }
@@ -33,6 +43,8 @@ final class AppState: ObservableObject {
     @Published var autoShoot = false
     @Published var particles = true
     @Published var tracers = true
+    @Published var soundEffects = true
+    @Published var backgroundMusic = true
     @Published var joystickSize: CGFloat = 1
     @Published var cameraMode: Int = 0
     @Published var lastMode: String = "box"
@@ -41,10 +53,10 @@ final class AppState: ObservableObject {
     @Published var perTeam: Int = 3
     @Published var reduceMotion = false
     @Published var reduceTransparency = false
-    @Published var glassVariant: Int = 0 // 0 regular 1 clear 2 off
+    @Published var glassVariant: Int = 0
+    @Published var serverURL: String = "wss://example.com/rumble"
 
     var accent: Color { .cyan }
-
     private let defaults = UserDefaults.standard
 
     init() {
@@ -66,7 +78,22 @@ final class AppState: ObservableObject {
         autoShoot = defaults.bool(forKey: "autoShoot")
         particles = defaults.object(forKey: "particles") as? Bool ?? true
         tracers = defaults.object(forKey: "tracers") as? Bool ?? true
+        soundEffects = defaults.object(forKey: "soundEffects") as? Bool ?? true
+        backgroundMusic = defaults.object(forKey: "backgroundMusic") as? Bool ?? true
         lastMode = defaults.string(forKey: "lastMode") ?? "box"
+        lastLobby = defaults.string(forKey: "lastLobby") ?? "onlineOnly"
+        teamCount = defaults.object(forKey: "teamCount") as? Int ?? 2
+        perTeam = defaults.object(forKey: "perTeam") as? Int ?? 3
+        serverURL = defaults.string(forKey: "serverURL") ?? serverURL
+        joystickSize = defaults.object(forKey: "joystickSize") as? Double.map { CGFloat($0) } ?? 1
+        if let raw = defaults.object(forKey: "joystickSize") as? Double {
+            joystickSize = CGFloat(raw)
+        }
+        cameraMode = defaults.object(forKey: "cameraMode") as? Int ?? 0
+        glassVariant = defaults.object(forKey: "glassVariant") as? Int ?? 0
+        if let t = defaults.string(forKey: "theme"), let th = AppTheme(rawValue: t) {
+            theme = th
+        }
     }
 
     private static func generateID() -> String {
@@ -92,27 +119,18 @@ final class AppState: ObservableObject {
         defaults.set(friends, forKey: "friends")
     }
 
-    func applyPaintReward(_ delta: Int) {
-        paintBuckets = max(0, paintBuckets + delta) // floor at 0 for display economy; or allow negative — user said negative ranks
-        // Allow stored negative for matchmaking skill signal:
-        paintBuckets = paintBuckets + 0 // keep as computed; use unrestricted:
-        let unrestricted = (defaults.object(forKey: "paintBucketsRaw") as? Int ?? paintBuckets) + delta
-        defaults.set(unrestricted, forKey: "paintBucketsRaw")
-        paintBuckets = unrestricted
-        defaults.set(paintBuckets, forKey: "paintBuckets")
+    func toggleSelectedFriend(_ name: String) {
+        if let i = selectedFriends.firstIndex(of: name) {
+            selectedFriends.remove(at: i)
+        } else {
+            selectedFriends.append(name)
+        }
+        defaults.set(selectedFriends, forKey: "selectedFriends")
     }
 
-    /// Call after a match with computed placement
-    func rewardMatch(mode: GameModeID, place: Int?, teamRank: Int?, knockoutKing: Bool, originalTeamRank: Int?) {
-        switch mode {
-        case .box:
-            applyPaintReward(PaintReward.box(lastAlivePlace: place, knockoutKing: knockoutKing))
-        case .block:
-            if let place { applyPaintReward(PaintReward.solo(place: place)) }
-            else if let teamRank { applyPaintReward(PaintReward.team(rank: teamRank)) }
-        case .colorFight:
-            if let r = originalTeamRank { applyPaintReward(PaintReward.colorFight(originalTeamRank: r)) }
-        }
+    func applyPaintReward(_ delta: Int) {
+        paintBuckets += delta
+        defaults.set(paintBuckets, forKey: "paintBuckets")
     }
 
     func persistSettings() {
@@ -121,7 +139,17 @@ final class AppState: ObservableObject {
         defaults.set(autoShoot, forKey: "autoShoot")
         defaults.set(particles, forKey: "particles")
         defaults.set(tracers, forKey: "tracers")
+        defaults.set(soundEffects, forKey: "soundEffects")
+        defaults.set(backgroundMusic, forKey: "backgroundMusic")
         defaults.set(lastMode, forKey: "lastMode")
+        defaults.set(lastLobby, forKey: "lastLobby")
+        defaults.set(teamCount, forKey: "teamCount")
+        defaults.set(perTeam, forKey: "perTeam")
+        defaults.set(serverURL, forKey: "serverURL")
+        defaults.set(Double(joystickSize), forKey: "joystickSize")
+        defaults.set(cameraMode, forKey: "cameraMode")
+        defaults.set(glassVariant, forKey: "glassVariant")
+        defaults.set(theme.rawValue, forKey: "theme")
         defaults.set(selectedFriends, forKey: "selectedFriends")
     }
 }
