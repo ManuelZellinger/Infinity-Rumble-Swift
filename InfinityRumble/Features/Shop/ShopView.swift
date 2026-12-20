@@ -13,7 +13,7 @@ struct ShopView: View {
                 Picker("", selection: $tab) {
                     Text(de ? "Waffen" : "Guns").tag(0)
                     Text(de ? "Handschuhe" : "Gloves").tag(1)
-                    Text("Skins").tag(2)
+                    Text(de ? "Kugeln" : "Balls").tag(2)
                     Text(de ? "Schilde" : "Shields").tag(3)
                 }
                 .pickerStyle(.segmented)
@@ -39,16 +39,12 @@ struct ShopView: View {
 
     private var currencyBar: some View {
         HStack {
-            Label("\(appState.coins)", systemImage: "circle.circle.fill")
-                .foregroundStyle(.yellow)
+            Label("\(appState.coins)", systemImage: "circle.circle.fill").foregroundStyle(.yellow)
             Spacer()
-            Label("\(appState.paintBuckets)", systemImage: "paintbucket.fill")
-                .foregroundStyle(.orange)
+            Label("\(appState.paintBuckets)", systemImage: "paintbucket.fill").foregroundStyle(.orange)
             Spacer()
-            Label("\(appState.starChests)", systemImage: "star.circle.fill")
-                .foregroundStyle(.cyan)
-            Label("\(appState.bigChests)", systemImage: "shippingbox.fill")
-                .foregroundStyle(.purple)
+            Label("\(appState.starChests)", systemImage: "star.circle.fill").foregroundStyle(.cyan)
+            Label("\(appState.bigChests)", systemImage: "shippingbox.fill").foregroundStyle(.purple)
         }
         .font(.subheadline.weight(.bold).monospacedDigit())
         .padding(12)
@@ -63,7 +59,7 @@ struct ShopView: View {
                 title: w.title(de),
                 rarity: w.rarity,
                 stats: de
-                    ? "Reichweite \(String(format: "%.1f", w.range)) · Rate \(String(format: "%.1f", w.fireRate)) · Dmg \(String(format: "%.1f", w.damage))"
+                    ? "RW \(String(format: "%.1f", w.range)) · Rate \(String(format: "%.1f", w.fireRate)) · Dmg \(String(format: "%.1f", w.damage))"
                     : "Range \(String(format: "%.1f", w.range)) · Rate \(String(format: "%.1f", w.fireRate)) · Dmg \(String(format: "%.1f", w.damage))",
                 needBuckets: w.unlockBuckets,
                 price: w.coinPrice,
@@ -71,11 +67,8 @@ struct ShopView: View {
                 equipped: appState.equippedWeapon == w.id,
                 unlockedByBuckets: appState.canUnlockByBuckets(w.unlockBuckets)
             ) {
-                if appState.ownsWeapon(w.id) {
-                    appState.equippedWeapon = w.id
-                } else {
-                    _ = appState.buyWeapon(w)
-                }
+                if appState.ownsWeapon(w.id) { appState.equippedWeapon = w.id }
+                else { _ = appState.buyWeapon(w) }
                 Haptics.light()
             }
         }
@@ -87,7 +80,7 @@ struct ShopView: View {
                 title: g.title(de),
                 rarity: g.rarity,
                 stats: de
-                    ? "Seite \(g.side) · Knockback \(String(format: "%.2f", g.knockback)) · Diff \(String(format: "%.2f", g.difficulty))"
+                    ? "Seite \(g.side) · KB \(String(format: "%.2f", g.knockback)) · Diff \(String(format: "%.2f", g.difficulty))"
                     : "Side \(g.side) · KB \(String(format: "%.2f", g.knockback)) · Diff \(String(format: "%.2f", g.difficulty))",
                 needBuckets: g.unlockBuckets,
                 price: g.coinPrice,
@@ -104,10 +97,13 @@ struct ShopView: View {
 
     private var skinList: some View {
         ForEach(Catalog.skins) { s in
+            let power = BallPowerCatalog.power(forSkinId: s.id)
             ShopRow(
                 title: s.title(de),
                 rarity: s.rarity,
-                stats: de ? "Muster \(s.patternId) · Größe \(String(format: "%.2f", s.ballScale))" : "Pattern \(s.patternId) · Scale \(String(format: "%.2f", s.ballScale))",
+                stats: power.key == .none
+                    ? (de ? "Keine Fähigkeit · Größe \(String(format: "%.2f", s.ballScale))" : "No ability · scale \(String(format: "%.2f", s.ballScale))")
+                    : "\(power.title(de)) — \(power.detail(de))",
                 needBuckets: s.unlockBuckets,
                 price: s.coinPrice,
                 owned: appState.ownsSkin(s.id),
@@ -116,10 +112,9 @@ struct ShopView: View {
             ) {
                 if appState.ownsSkin(s.id) {
                     appState.equippedSkin = s.id
-                    if let skin = Catalog.skin(s.id) {
-                        var p = appState.profile ?? PlayerProfile(firstName: "", lastName: "", faceId: 0, patternId: 0)
-                        p.patternId = skin.patternId
-                        p.faceId = skin.faceId
+                    if var p = appState.profile {
+                        p.patternId = s.patternId
+                        p.faceId = s.faceId
                         appState.saveProfile(p)
                     }
                 } else { _ = appState.buySkin(s) }
@@ -187,8 +182,7 @@ struct ShopRow: View {
                         Text(appState.language == "de" ? "An" : "On")
                             .font(.caption.weight(.bold)).foregroundStyle(.green)
                     } else if owned {
-                        Text(appState.language == "de" ? "Equip" : "Equip")
-                            .font(.caption.weight(.bold)).foregroundStyle(.cyan)
+                        Text("Equip").font(.caption.weight(.bold)).foregroundStyle(.cyan)
                     } else if price == 0 && unlockedByBuckets {
                         Text("FREE").font(.caption.weight(.bold))
                     } else {

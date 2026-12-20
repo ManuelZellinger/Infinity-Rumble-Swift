@@ -2,12 +2,7 @@ import SwiftUI
 
 struct ChestView: View {
     @EnvironmentObject private var appState: AppState
-    @State private var taps = 0
-    @State private var preview: ItemRarity = .common
-    @State private var starReward: LootReward?
-    @State private var bigRewards: [LootReward] = []
-    @State private var openingBig = false
-    @State private var luck: ItemRarity = .common
+    @State private var openType: ChestType?
     private var de: Bool { appState.language == "de" }
 
     var body: some View {
@@ -15,156 +10,96 @@ struct ChestView: View {
             NeonBackground(animated: !appState.reduceMotion && appState.particles)
             ScrollView {
                 VStack(spacing: 16) {
-                    Text(de ? "Star Drops & Big Box" : "Star Drops & Big Box")
-                        .font(.title2.bold())
+                    Text(de
+                          ? "Wische die Truhe nach oben — nicht unbegrenzt, nur wenn du Kübel-Meilensteine hast."
+                          : "Swipe chests up — only when you earned bucket milestones.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
 
-                    // Star chest
-                    VStack(spacing: 12) {
-                        Text(de ? "Star Drop (alle 10 Kübel)" : "Star Drop (every 10 buckets)")
-                            .font(.headline)
-                        Text(de ? "Verfügbar: \(appState.starChests)" : "Available: \(appState.starChests)")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                    chestTile(
+                        type: .star,
+                        title: "Star Drop",
+                        subtitle: de ? "Alle 10 Farbkübel · 1 Item" : "Every 10 buckets · 1 item",
+                        count: appState.starChests,
+                        colors: [.cyan, .blue]
+                    )
 
-                        Button {
-                            handleStarTap()
-                        } label: {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                                    .fill(preview.background)
-                                    .frame(height: 160)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 28, style: .continuous)
-                                            .strokeBorder(.white.opacity(0.35), lineWidth: 1.5)
-                                    )
-                                    .shadow(color: preview.badgeColor.opacity(0.45), radius: 18)
-                                VStack(spacing: 8) {
-                                    Image(systemName: taps >= 3 ? "gift.fill" : "star.circle.fill")
-                                        .font(.system(size: 48))
-                                        .foregroundStyle(.white)
-                                    Text(preview.title(de))
-                                        .font(.headline.weight(.black))
-                                        .foregroundStyle(.white)
-                                    Text(starHint)
-                                        .font(.caption)
-                                        .foregroundStyle(.white.opacity(0.9))
-                                }
+                    chestTile(
+                        type: .big,
+                        title: "Big Box",
+                        subtitle: de ? "Alle 100 Kübel · 1–20 Items" : "Every 100 buckets · 1–20 items",
+                        count: appState.bigChests,
+                        colors: [.purple, .orange]
+                    )
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(de ? "Seltenheiten" : "Rarities").font(.headline)
+                        ForEach(ItemRarity.allCases) { r in
+                            HStack {
+                                Capsule().fill(r.background).frame(width: 48, height: 18)
+                                Text(r.title(de)).font(.caption.weight(.semibold))
+                                Spacer()
                             }
                         }
-                        .buttonStyle(ScalePressStyle())
-                        .disabled(appState.starChests <= 0 && starReward == nil)
-
-                        if let r = starReward {
-                            rewardCard(r)
-                        }
-                    }
-                    .padding(14)
-                    .irGlass(20)
-
-                    // Big box
-                    VStack(spacing: 12) {
-                        Text(de ? "Big Box (alle 100 Kübel)" : "Big Box (every 100 buckets)")
-                            .font(.headline)
-                        Text(de ? "Verfügbar: \(appState.bigChests) · 1–20 Items" : "Available: \(appState.bigChests) · 1–20 items")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
                         Text(de
-                              ? "Anzahl ist zufällig. Seltenheit ändert nur die Chancen — nicht die Menge."
-                              : "Count is random. Rarity only changes odds — not quantity.")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-
-                        Picker(de ? "Luck-Bias" : "Luck bias", selection: $luck) {
-                            ForEach(ItemRarity.allCases) { r in
-                                Text(r.title(de)).tag(r)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-
-                        Button {
-                            openBig()
-                        } label: {
-                            Label(de ? "Big Box öffnen" : "Open Big Box", systemImage: "shippingbox.fill")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(LinearGradient(colors: [.purple, .orange], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 16))
-                                .foregroundStyle(.white)
-                        }
-                        .buttonStyle(ScalePressStyle())
-                        .disabled(appState.bigChests <= 0)
-
-                        if !bigRewards.isEmpty {
-                            Text(de ? "\(bigRewards.count) Items" : "\(bigRewards.count) items")
-                                .font(.subheadline.weight(.bold))
-                            ForEach(bigRewards) { r in
-                                rewardCard(r)
-                            }
-                        }
+                              ? "Legendär = bessere Chancen. Anzahl in der Big Box bleibt zufällig 1–20."
+                              : "Legendary = better odds. Big Box count stays random 1–20.")
+                            .font(.caption2).foregroundStyle(.secondary)
                     }
                     .padding(14)
-                    .irGlass(20)
+                    .irGlass(16)
                 }
                 .padding(16)
+            }
+
+            if let t = openType {
+                ChestOpenView(chestType: t) {
+                    openType = nil
+                }
+                .transition(.opacity)
+                .zIndex(10)
             }
         }
         .navigationTitle(de ? "Truhen" : "Chests")
         .navigationBarTitleDisplayMode(.inline)
+        .animation(.easeOut(duration: 0.2), value: openType != nil)
     }
 
-    private var starHint: String {
-        if starReward != nil { return de ? "Belohnung erhalten" : "Reward claimed" }
-        if appState.starChests <= 0 { return de ? "Keine Truhe" : "No chest" }
-        switch taps {
-        case 0: return de ? "Tippen zum Start" : "Tap to start"
-        case 1: return de ? "Nochmal tippen" : "Tap again"
-        case 2: return de ? "Noch einmal…" : "One more…"
-        default: return de ? "Öffnen!" : "Open!"
-        }
-    }
+    private func chestTile(type: ChestType, title: String, subtitle: String, count: Int, colors: [Color]) -> some View {
+        Button {
+            guard count > 0 else { return }
+            openType = type
+            Haptics.light()
+        } label: {
+            HStack(spacing: 14) {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 72, height: 72)
+                    .overlay(
+                        Image(systemName: type == .big ? "shippingbox.fill" : "star.circle.fill")
+                            .font(.title)
+                            .foregroundStyle(.white)
+                    )
+                    .shadow(color: colors.first?.opacity(0.45) ?? .clear, radius: 12)
 
-    private func handleStarTap() {
-        guard appState.starChests > 0 || taps > 0 else { return }
-        Haptics.light()
-        if taps < 3 {
-            taps += 1
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                preview = StarDropLogic.previewRarity(taps: taps)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(de ? "Verfügbar: \(count)" : "Available: \(count)")
+                        .font(.caption.weight(.bold).monospacedDigit())
+                        .foregroundStyle(count > 0 ? .green : .secondary)
+                }
+                Spacer()
+                Image(systemName: "hand.draw.fill")
+                    .foregroundStyle(.secondary)
             }
-            return
+            .padding(14)
+            .contentShape(Rectangle())
         }
-        // 4th interaction opens
-        if let reward = appState.openStarChest(luck: luck) {
-            withAnimation {
-                starReward = reward
-                preview = reward.rarity
-            }
-            taps = 0
-            Haptics.medium()
-        }
-    }
-
-    private func openBig() {
-        guard let rewards = appState.openBigChest(luck: luck) else { return }
-        withAnimation {
-            bigRewards = rewards
-        }
-        Haptics.medium()
-    }
-
-    private func rewardCard(_ r: LootReward) -> some View {
-        HStack {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(r.rarity.background)
-                .frame(width: 40, height: 40)
-            VStack(alignment: .leading) {
-                Text(r.label).font(.subheadline.weight(.semibold))
-                Text(r.rarity.title(de)).font(.caption2).foregroundStyle(r.rarity.badgeColor)
-            }
-            Spacer()
-        }
-        .padding(10)
-        .irGlass(12)
+        .buttonStyle(ScalePressStyle())
+        .irGlass(18)
+        .opacity(count > 0 ? 1 : 0.55)
+        .disabled(count <= 0)
     }
 }

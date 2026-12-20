@@ -1,25 +1,20 @@
-# Economy · Pass · Premium · Tokens
+# Economy · Chests · Ball powers
 
-## Infinity Rumble Pass — **9,99 €**
-- Product ID: `com.infinityrumble.pass.season`
-- **2× Quest-Münzen**
-- **2× Season-Tokens**
-- Quest-Karten **skip**
+## Truhen (Brawl-inspiriert, eigenes Neon-Design)
+- **Star Drop** / 10 Kübel · **Big Box** / 100 Kübel
+- Öffnen: **nach oben wischen** (nicht unbegrenzt — nur mit verfügbaren Claims)
+- Big Box: **1–20** Items; Seltenheit ändert **Chancen**, nicht die Anzahl
+- Reveal nacheinander (Weiter-Tipp)
 
-## Quest-Stapel
-- Immer **10 aktive** Quests
-- Unendlicher Stapel: erledigt → nächste nachgelegt
+## Kugel-Fähigkeiten
+| Skin | Power |
+|------|--------|
+| Starter (s_default) | **keine** |
+| Ringe | Magnet-Visier |
+| Wut | Turbo-Boost |
+| Tank | Heavy |
+| Mini | Tiny (schwerer treffen) |
+| Gold | starker Autofokus |
+| Premium | Phönix/Glitch/Royal/Shadow … |
 
-## Token-Track (Brawl-ähnlich)
-- Tokens aus Quests
-- Meilensteine (50, 100, … 500, …)
-- Bei genug Tokens: **3 Optionen** (nur Items, die du noch nicht hast)
-- Frühe Unlocks eher gewöhnlich
-
-## Premium (Echtgeld)
-- Special Skins mit **Powers** (Knockback, Firerate, Shield, Speed)
-- Münz-Packs 0,99 € … 19,99 €
-- Vor Release: echte **StoreKit 2** Käufe (aktuell Simulation)
-
-## Chests
-- Star Drop / 10 Kübel · Big Box / 100 Kübel (1–20 Items)
+Design bewusst **Infinity-Rumble / Neon-Glass**, nicht 1:1 Brawl-UI.
