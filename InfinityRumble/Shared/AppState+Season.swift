@@ -23,18 +23,16 @@ extension AppState {
         set { uds.set(Array(newValue), forKey: "ownedPremiumSkins"); objectWillChange.send() }
     }
 
-    var activeQuestIds: [String] {
-        get { uds.stringArray(forKey: "activeQuestIds") ?? [] }
-        set { uds.set(newValue, forKey: "activeQuestIds"); objectWillChange.send() }
-    }
-
-    /// Simulate StoreKit success (replace with real StoreKit 2 purchase flow).
-    func activatePassSimulated() {
-        passActive = true
-    }
+    func activatePassSimulated() { passActive = true }
 
     func purchaseCoinPackSimulated(_ pack: CoinPack) {
-        coins += pack.coins
+        let bonus = pack.coins * pack.bonusPercent / 100
+        coins += pack.coins + bonus
+    }
+
+    func purchaseDealSimulated(_ d: DealOffer) {
+        coins += d.coinGrant
+        seasonTokens += d.tokenGrant
     }
 
     func purchasePremiumSkinSimulated(_ skin: PremiumSkin) {
@@ -43,11 +41,13 @@ extension AppState {
     }
 
     func questCoinReward(_ base: Int) -> Int {
-        passActive ? base * IRPass.coinMultiplier : base
+        if passActive { return base + base * IRPass.coinBonusPercent / 100 }
+        return base
     }
 
-    func questTokenReward(base: Int = 12) -> Int {
-        passActive ? base * IRPass.tokenMultiplier : base
+    func questTokenReward(base: Int = 10) -> Int {
+        if passActive { return base + base * IRPass.tokenBonusPercent / 100 }
+        return base
     }
 
     func claimQuestStacked(_ q: QuestDef) -> Bool {
@@ -63,25 +63,15 @@ extension AppState {
     func skipQuestWithPass(_ q: QuestDef) -> Bool {
         guard passActive, IRPass.canSkipQuests else { return false }
         var c = claimedQuestIds; c.insert(q.id); claimedQuestIds = c
-        // small consolation tokens
-        seasonTokens += questTokenReward(base: 4)
+        seasonTokens += questTokenReward(base: 3)
         return true
     }
 
-    func nextTokenCost() -> Int {
-        TokenTrack.nextCost(unlockedCount: tokenUnlocks)
-    }
-
-    func canAffordTokenUnlock() -> Bool {
-        seasonTokens >= nextTokenCost()
-    }
+    func nextTokenCost() -> Int { TokenTrack.nextCost(unlockedCount: tokenUnlocks) }
+    func canAffordTokenUnlock() -> Bool { seasonTokens >= nextTokenCost() }
 
     func allOwnedItemIds() -> Set<String> {
-        ownedWeapons
-            .union(ownedGloves)
-            .union(ownedSkins)
-            .union(ownedShields)
-            .union(ownedPremiumSkins)
+        ownedWeapons.union(ownedGloves).union(ownedSkins).union(ownedShields).union(ownedPremiumSkins)
     }
 
     func pickTokenUnlock(_ reward: TokenTrackReward) -> Bool {
@@ -89,8 +79,7 @@ extension AppState {
         seasonTokens -= nextTokenCost()
         tokenUnlocks += 1
         switch reward.kind {
-        case .coins:
-            coins += 80
+        case .coins: coins += 80
         case .weapon:
             var o = ownedWeapons; o.insert(reward.itemId); ownedWeapons = o
         case .glove:

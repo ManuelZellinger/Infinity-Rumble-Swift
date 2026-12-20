@@ -1,176 +1,101 @@
 import SwiftUI
 
-// MARK: - Liquid Glass (Apple-first, physical & correct on iOS 26+)
-// Uses glassEffect / GlassEffectContainer when available.
-// Older OS: ultraThinMaterial + specular gradient + chromatic rim (approximation).
-
-enum IRGlassPreset: Int, CaseIterable, Identifiable {
-    case regular = 0
-    case clear = 1
-    case off = 2
-    var id: Int { rawValue }
+enum IRGlassPreset: String, CaseIterable, Identifiable {
+    case regular, clear, interactive
+    var id: String { rawValue }
     func label(_ de: Bool) -> String {
         switch self {
-        case .regular: return de ? "Regular" : "Regular"
-        case .clear: return de ? "Clear" : "Clear"
-        case .off: return de ? "Aus / Material" : "Off / Material"
+        case .regular: return de ? "Standard" : "Regular"
+        case .clear: return de ? "Klar" : "Clear"
+        case .interactive: return de ? "Interaktiv" : "Interactive"
         }
     }
 }
 
 struct GlassCard<Content: View>: View {
-    @EnvironmentObject private var appState: AppState
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    var content: () -> Content
-
-    init(@ViewBuilder content: @escaping () -> Content) {
-        self.content = content
-    }
-
+    @ViewBuilder var content: () -> Content
     var body: some View {
         content()
-            .padding(16)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(IRGlassModifier(
-                corner: 22,
-                forceMaterial: reduceTransparency || appState.glassVariant == IRGlassPreset.off.rawValue
-            ))
-    }
-}
-
-struct IRGlassModifier: ViewModifier {
-    var corner: CGFloat
-    var forceMaterial: Bool
-    @EnvironmentObject private var appState: AppState
-
-    func body(content: Content) -> some View {
-        Group {
-            if forceMaterial {
-                content
-                    .background(.ultraThinMaterial, in: shape)
-            } else if #available(iOS 26.0, macOS 26.0, visionOS 26.0, tvOS 26.0, *) {
-                content
-                    .glassEffect(nativeGlass, in: shape)
-            } else {
-                content
-                    .background { physicalFallbackBackground }
-                    .overlay { physicalRim }
-                    .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
-                    .shadow(color: .cyan.opacity(0.1), radius: 8, y: 2)
-            }
-        }
-    }
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: corner, style: .continuous)
-    }
-
-    @available(iOS 26.0, macOS 26.0, visionOS 26.0, tvOS 26.0, *)
-    private var nativeGlass: Glass {
-        switch appState.glassVariant {
-        case IRGlassPreset.clear.rawValue:
-            return .clear.interactive()
-        default:
-            // Regular + subtle cyan tint + interactive (press refraction)
-            return .regular.tint(Color.cyan.opacity(0.22)).interactive()
-        }
-    }
-
-    /// Physically motivated fallback: base material, fresnel-ish edge, top specular
-    @ViewBuilder
-    private var physicalFallbackBackground: some View {
-        ZStack {
-            shape.fill(.ultraThinMaterial)
-            // Top-lit specular (glass catching light from above)
-            shape.fill(
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(0.22),
-                        Color.white.opacity(0.05),
-                        Color.clear,
-                        Color.cyan.opacity(0.04)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            // Soft inner refraction tint
-            shape.fill(
-                RadialGradient(
-                    colors: [Color.cyan.opacity(0.07), .clear],
-                    center: .topLeading,
-                    startRadius: 0,
-                    endRadius: 180
-                )
-            )
-        }
-    }
-
-    private var physicalRim: some View {
-        shape.strokeBorder(
-            AngularGradient(
-                colors: [
-                    .white.opacity(0.55),
-                    .cyan.opacity(0.35),
-                    .purple.opacity(0.25),
-                    .pink.opacity(0.2),
-                    .white.opacity(0.35),
-                    .cyan.opacity(0.3),
-                    .white.opacity(0.55)
-                ],
-                center: .center
-            ),
-            lineWidth: 1.15
-        )
+            .irGlass(18)
     }
 }
 
 extension View {
-    func irGlass(_ corner: CGFloat = 20) -> some View {
-        modifier(IRGlassBridge(corner: corner))
+    /// Multi-layer liquid glass: refraction rim, specular, soft depth.
+    func irGlass(_ radius: CGFloat = 18) -> some View {
+        modifier(IRLiquidGlassModifier(radius: radius))
     }
 
-    /// Larger interactive glass control (buttons)
-    func irGlassButton(_ corner: CGFloat = 18) -> some View {
-        modifier(IRGlassBridge(corner: corner))
+    func irTouchTarget(_ min: CGFloat) -> some View {
+        frame(minHeight: min)
+    }
+
+    func irAdaptiveWidth() -> some View {
+        frame(maxWidth: 720)
+        .frame(maxWidth: .infinity)
     }
 }
 
-private struct IRGlassBridge: ViewModifier {
-    var corner: CGFloat
+struct IRLiquidGlassModifier: ViewModifier {
+    var radius: CGFloat
     @EnvironmentObject private var appState: AppState
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        content.modifier(IRGlassModifier(
-            corner: corner,
-            forceMaterial: reduceTransparency || appState.glassVariant == IRGlassPreset.off.rawValue
-        ))
+        content
+            .background {
+                ZStack {
+                    // Base blur plate
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                    // Chromatic edge (light refraction hint)
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color.cyan.opacity(0.55),
+                                    Color.white.opacity(0.35),
+                                    Color.purple.opacity(0.45),
+                                    Color.pink.opacity(0.25)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.2
+                        )
+                    // Specular highlight band
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.22),
+                                    Color.white.opacity(0.04),
+                                    Color.clear
+                                ],
+                                startPoint: .top,
+                                endPoint: .center
+                            )
+                        )
+                        .padding(1)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
+            .shadow(color: .cyan.opacity(0.08), radius: 2, y: 0)
     }
 }
 
+#if os(iOS) || os(macOS) || os(tvOS)
 struct GlassEffectContainerIfAvailable<Content: View>: View {
-    var spacing: CGFloat
+    var spacing: CGFloat = 24
     @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        if #available(iOS 26.0, macOS 26.0, visionOS 26.0, tvOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) { content() }
-        } else {
-            content()
-        }
-    }
+    var body: some View { content() }
 }
-
-enum Haptics {
-    static func light() {
-        #if canImport(UIKit) && !os(watchOS)
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        #endif
-    }
-    static func medium() {
-        #if canImport(UIKit) && !os(watchOS)
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        #endif
-    }
+#else
+struct GlassEffectContainerIfAvailable<Content: View>: View {
+    var spacing: CGFloat = 24
+    @ViewBuilder var content: () -> Content
+    var body: some View { content() }
 }
+#endif

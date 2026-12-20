@@ -1,20 +1,13 @@
-# Economy · Chests · Ball powers
+# Economy balance
 
-## Truhen (Brawl-inspiriert, eigenes Neon-Design)
-- **Star Drop** / 10 Kübel · **Big Box** / 100 Kübel
-- Öffnen: **nach oben wischen** (nicht unbegrenzt — nur mit verfügbaren Claims)
-- Big Box: **1–20** Items; Seltenheit ändert **Chancen**, nicht die Anzahl
-- Reveal nacheinander (Weiter-Tipp)
+## Soft currency
+- Shop coins: moderate (60–750), unlock also needs buckets
+- More catalog variety (weapons/gloves/skins)
 
-## Kugel-Fähigkeiten
-| Skin | Power |
-|------|--------|
-| Starter (s_default) | **keine** |
-| Ringe | Magnet-Visier |
-| Wut | Turbo-Boost |
-| Tank | Heavy |
-| Mini | Tiny (schwerer treffen) |
-| Gold | starker Autofokus |
-| Premium | Phönix/Glitch/Royal/Shadow … |
+## Pass **6,99 €**
+- **+50%** quest coins & tokens (not 2×)
+- Quest skip
+- Fair value, not overpowered
 
-Design bewusst **Infinity-Rumble / Neon-Glass**, nicht 1:1 Brawl-UI.
+## IAP skins 1,99–4,49 € · coin packs with bulk bonus
+## Daily rotating deals (2 offers / day)
