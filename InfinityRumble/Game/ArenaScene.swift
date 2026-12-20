@@ -10,12 +10,17 @@ final class ArenaScene: SKScene {
     var patternId = 0
     var mode: GameModeID = .box
 
+    /// Called when match should end (only one left / all eliminated logic).
+    var onMatchEnded: ((MatchResults) -> Void)?
+
     private var rules: GameModeRules { mode.rules }
     private var player: SKNode?
+    private var playerAlive = true
     private var leftGear: SKNode?
     private var rightGear: SKNode?
     private var crownNode: SKNode?
     private var coverRoot: SKNode?
+    private var splatLayer: SKNode!
     private var bots: [BotEntity] = []
     private var facing: CGFloat = 0
     private var inputForward: CGFloat = 0
@@ -29,12 +34,24 @@ final class ArenaScene: SKScene {
     private var smoothVY: CGFloat = 0
     private var camPos = CGPoint.zero
     private var camRot: CGFloat = 0
+    private var matchStart = CACurrentMediaTime()
+    private var localName = "Du"
+    private var playerColor = SKColor(red: 0.55, green: 0.12, blue: 0.98, alpha: 1)
+    private var matchEnded = false
+    private var eliminationOrder: [String] = [] // first eliminated = last place
 
     struct BotEntity {
         let id: String
         let node: SKNode
         var facing: CGFloat
         var buckets: Int
+        var alive: Bool
+        var color: SKColor
+        var knockouts: Int
+    }
+
+    func configureLocalName(_ name: String) {
+        localName = name.isEmpty ? "Du" : name
     }
 
     override func didMove(to view: SKView) {
@@ -42,9 +59,13 @@ final class ArenaScene: SKScene {
         physicsWorld.gravity = .zero
         view.ignoresSiblingOrder = true
         view.preferredFramesPerSecond = 60
+        matchStart = CACurrentMediaTime()
 
-        // Floor grid vibe
         drawFloorGrid()
+
+        splatLayer = SKNode()
+        splatLayer.zPosition = -1
+        addChild(splatLayer)
 
         let arena = SKShapeNode(rectOf: CGSize(width: size.width * 0.85, height: size.height * 0.48), cornerRadius: 36)
         arena.strokeColor = SKColor.cyan.withAlphaComponent(0.95)
@@ -55,7 +76,6 @@ final class ArenaScene: SKScene {
         addChild(arena)
         arenaNode = arena
 
-        // Soft arena inner fill pulse
         let inner = SKShapeNode(rectOf: CGSize(width: size.width * 0.82, height: size.height * 0.45), cornerRadius: 32)
         inner.fillColor = SKColor.cyan.withAlphaComponent(0.04)
         inner.strokeColor = .clear
@@ -74,9 +94,17 @@ final class ArenaScene: SKScene {
         addChild(root)
         player = root
 
-        let ball = NeonBallFactory.make(radius: 26, patternId: patternId, faceId: faceId)
+        let ball = NeonBallFactory.make(radius: 26, teamColor: playerColor, patternId: patternId, faceId: faceId)
         root.addChild(ball)
         NeonBallFactory.pulseHalo(ball)
+
+        // Contact shadow for 3D read
+        let shadow = SKShapeNode(ellipseOf: CGSize(width: 40, height: 14))
+        shadow.fillColor = SKColor.black.withAlphaComponent(0.35)
+        shadow.strokeColor = .clear
+        shadow.position = CGPoint(x: 0, y: -28)
+        shadow.zPosition = -1
+        root.addChild(shadow)
 
         if rules.usesBoxingGloves {
             leftGear = makeGlove(mirrored: false)
@@ -143,7 +171,8 @@ final class ArenaScene: SKScene {
             let stackH = Int.random(in: 2...4)
             for h in 0..<stackH {
                 let cube = SKShapeNode(rectOf: CGSize(width: 22, height: 22), cornerRadius: 3)
-                cube.fillColor = SKColor(red: 0.2, green: 0.32, blue: 0.55, alpha: 0.92)
+                // Fake 3D: top face lighter
+                cube.fillColor = SKColor(red: 0.22 + CGFloat(h) * 0.04, green: 0.34, blue: 0.58, alpha: 0.95)
                 cube.strokeColor = SKColor.cyan.withAlphaComponent(0.55)
                 cube.lineWidth = 1.2
                 cube.glowWidth = 3
@@ -166,6 +195,12 @@ final class ArenaScene: SKScene {
             let ball = NeonBallFactory.make(radius: 22, teamColor: col, patternId: i, faceId: i)
             n.addChild(ball)
             NeonBallFactory.pulseHalo(ball)
+            let shadow = SKShapeNode(ellipseOf: CGSize(width: 34, height: 12))
+            shadow.fillColor = SKColor.black.withAlphaComponent(0.3)
+            shadow.strokeColor = .clear
+            shadow.position = CGPoint(x: 0, y: -24)
+            shadow.zPosition = -1
+            n.addChild(shadow)
             let label = SKLabelNode(text: name)
             label.fontSize = 11
             label.fontName = "Menlo-Bold"
@@ -185,7 +220,7 @@ final class ArenaScene: SKScene {
             n.physicsBody?.linearDamping = 2.5
             n.physicsBody?.allowsRotation = false
             addChild(n)
-            bots.append(BotEntity(id: name, node: n, facing: ang, buckets: Int.random(in: 0...20)))
+            bots.append(BotEntity(id: name, node: n, facing: ang, buckets: Int.random(in: 0...20), alive: true, color: col, knockouts: 0))
         }
     }
 
@@ -237,12 +272,13 @@ final class ArenaScene: SKScene {
     }
 
     func setMove(dx: CGFloat, dy: CGFloat) {
+        guard playerAlive else { return }
         inputTurn = max(-1, min(1, dx))
         inputForward = max(-1, min(1, dy))
     }
 
     func fire() {
-        guard rules.usesBlaster, let player else { return }
+        guard playerAlive, rules.usesBlaster, let player else { return }
         let now = CACurrentMediaTime()
         guard now - lastFire > 0.16 else { return }
         lastFire = now
@@ -250,12 +286,23 @@ final class ArenaScene: SKScene {
             let bullet = SKShapeNode(circleOfRadius: 4.5)
             bullet.fillColor = mode == .colorFight ? SKColor.magenta : .red
             bullet.glowWidth = 12
+            bullet.name = "bullet"
             let ox = cos(facing + .pi / 2) * 14 * side
             let oy = sin(facing + .pi / 2) * 14 * side
             bullet.position = CGPoint(x: player.position.x + ox, y: player.position.y + oy)
             addChild(bullet)
             let dx = cos(facing) * 580, dy = sin(facing) * 580
-            bullet.run(.sequence([.move(by: CGVector(dx: dx, dy: dy), duration: 0.38), .fadeOut(withDuration: 0.08), .removeFromParent()]))
+            // Check bot hits during flight via action
+            bullet.run(.sequence([
+                .customAction(withDuration: 0.38) { [weak self] node, t in
+                    guard let self else { return }
+                    let p = node.position
+                    node.position = CGPoint(x: p.x + dx * 0.016, y: p.y + dy * 0.016)
+                    self.checkBulletHit(at: node.position, fromLocal: true)
+                },
+                .fadeOut(withDuration: 0.08),
+                .removeFromParent()
+            ]))
         }
         if tracersEnabled {
             let path = CGMutablePath()
@@ -276,13 +323,122 @@ final class ArenaScene: SKScene {
         animateWeapons()
     }
 
+    private func checkBulletHit(at point: CGPoint, fromLocal: Bool) {
+        for i in bots.indices where bots[i].alive {
+            let d = hypot(bots[i].node.position.x - point.x, bots[i].node.position.y - point.y)
+            if d < 28 {
+                if fromLocal { knockouts["local", default: 0] += 1 }
+                eliminateBot(at: i)
+                return
+            }
+        }
+    }
+
     func shove() {
-        guard rules.usesBoxingGloves, let player else { return }
+        guard playerAlive, rules.usesBoxingGloves, let player else { return }
         animateWeapons()
         player.physicsBody?.applyImpulse(CGVector(dx: cos(facing) * 32, dy: sin(facing) * 32))
-        knockouts["local", default: 0] += 1
-        crownNode?.isHidden = false
+        // Nearby bot knock
+        for i in bots.indices where bots[i].alive {
+            let d = hypot(bots[i].node.position.x - player.position.x, bots[i].node.position.y - player.position.y)
+            if d < 55 {
+                bots[i].node.physicsBody?.applyImpulse(CGVector(dx: cos(facing) * 40, dy: sin(facing) * 40))
+                knockouts["local", default: 0] += 1
+                crownNode?.isHidden = false
+            }
+        }
         spawnImpactFX(at: player.position)
+    }
+
+    private func eliminateBot(at index: Int) {
+        guard bots[index].alive else { return }
+        bots[index].alive = false
+        let pos = bots[index].node.position
+        let col = bots[index].color
+        let id = bots[index].id
+        eliminationOrder.append(id)
+        DeathFX.explode(at: pos, color: col, in: self, splatParent: splatLayer, radius: 22)
+        bots[index].node.removeFromParent()
+        checkEndCondition()
+    }
+
+    private func eliminatePlayer() {
+        guard playerAlive, let player else { return }
+        playerAlive = false
+        eliminationOrder.append("local")
+        DeathFX.explode(at: player.position, color: playerColor, in: self, splatParent: splatLayer, radius: 26)
+        player.removeFromParent()
+        self.player = nil
+        inputForward = 0
+        inputTurn = 0
+        checkEndCondition()
+    }
+
+    private func checkEndCondition() {
+        guard !matchEnded else { return }
+        let botsAlive = bots.filter(\.alive).count
+        let aliveCount = (playerAlive ? 1 : 0) + botsAlive
+        // Box / shoot: last one standing ends match
+        if mode == .box || mode == .block {
+            if aliveCount <= 1 {
+                endMatch()
+            }
+        }
+    }
+
+    func forceEndMatch() {
+        endMatch()
+    }
+
+    private func endMatch() {
+        guard !matchEnded else { return }
+        matchEnded = true
+
+        // Build places: still alive first, then reverse elimination order
+        var stillAlive: [(String, Bool)] = []
+        if playerAlive { stillAlive.append(("local", false)) }
+        for b in bots where b.alive { stillAlive.append((b.id, true)) }
+
+        var placeList: [String] = stillAlive.map(\.0)
+        // eliminations: last eliminated = best among dead
+        for id in eliminationOrder.reversed() {
+            if !placeList.contains(id) { placeList.append(id) }
+        }
+
+        let koLocal = knockouts["local", default: 0]
+        let maxKO = max(koLocal, bots.map(\.knockouts).max() ?? 0)
+
+        var entries: [PlayerMatchStats] = []
+        for (idx, id) in placeList.enumerated() {
+            let place = idx + 1
+            if id == "local" {
+                let king = koLocal >= maxKO && koLocal > 0
+                let delta: Int
+                switch mode {
+                case .box:
+                    delta = PaintReward.box(lastAlivePlace: place, knockoutKing: king)
+                case .block:
+                    delta = PaintReward.solo(place: place)
+                case .colorFight:
+                    delta = PaintReward.colorFight(originalTeamRank: place)
+                }
+                entries.append(PlayerMatchStats(
+                    id: "local", name: localName, isBot: false, place: place,
+                    knockouts: koLocal, alive: playerAlive, paintDelta: delta,
+                    team: 0, colorHex: "#8C1FFA"
+                ))
+            } else if let bot = bots.first(where: { $0.id == id }) {
+                entries.append(PlayerMatchStats(
+                    id: bot.id, name: bot.id, isBot: true, place: place,
+                    knockouts: bot.knockouts, alive: bot.alive, paintDelta: 0,
+                    team: nil, colorHex: "#FF00AA"
+                ))
+            }
+        }
+
+        let duration = Int(CACurrentMediaTime() - matchStart)
+        let results = MatchResults(mode: mode, entries: entries, durationSeconds: duration)
+        onMatchEnded?(results)
     }
 
     private func animateWeapons() {
@@ -314,28 +470,55 @@ final class ArenaScene: SKScene {
     }
 
     override func update(_ currentTime: TimeInterval) {
-        guard let player else { return }
+        guard !matchEnded else { return }
 
-        // Smooth turn
-        facing += inputTurn * 0.085
-        player.zRotation = facing - .pi / 2
+        if playerAlive, let player {
+            facing += inputTurn * 0.085
+            player.zRotation = facing - .pi / 2
 
-        if autoFocus {
-            if abs(inputTurn) < 0.08 { inputTurn *= 0.9 }
-            focusBrakeTimer += 1 / 60
-            if focusBrakeTimer > 2.4, abs(inputForward) > 0.5 {
-                inputForward *= 0.82
-                focusBrakeTimer = 0
+            if autoFocus {
+                if abs(inputTurn) < 0.08 { inputTurn *= 0.9 }
+                focusBrakeTimer += 1 / 60
+                if focusBrakeTimer > 2.4, abs(inputForward) > 0.5 {
+                    inputForward *= 0.82
+                    focusBrakeTimer = 0
+                }
+            }
+
+            let targetSpeed: CGFloat = 310
+            let tvx = cos(facing) * inputForward * targetSpeed
+            let tvy = sin(facing) * inputForward * targetSpeed
+            smoothVX += (tvx - smoothVX) * 0.22
+            smoothVY += (tvy - smoothVY) * 0.22
+            player.physicsBody?.velocity = CGVector(dx: smoothVX, dy: smoothVY)
+
+            // Fall off in box mode = death + splat
+            if rules.canFallOff, let arena = arenaNode {
+                let halfW = (size.width * 0.85 * arenaScale) / 2
+                let halfH = (size.height * 0.48 * arenaScale) / 2
+                if abs(player.position.x - arena.position.x) > halfW || abs(player.position.y - arena.position.y) > halfH {
+                    eliminatePlayer()
+                }
+            }
+
+            if let cam = camera {
+                let dist: CGFloat = cameraNear ? 55 : 140
+                let target = CGPoint(
+                    x: player.position.x - cos(facing) * dist,
+                    y: player.position.y - sin(facing) * dist
+                )
+                camPos.x += (target.x - camPos.x) * 0.16
+                camPos.y += (target.y - camPos.y) * 0.16
+                cam.position = camPos
+                let targetRot = facing - .pi / 2
+                camRot += (targetRot - camRot) * 0.1
+                cam.zRotation = camRot
+            }
+
+            if autoShoot, rules.usesBlaster, abs(inputForward) > 0.2, currentTime - lastFire > 0.48 {
+                fire()
             }
         }
-
-        // Direction-locked + smoothed velocity (fluid feel)
-        let targetSpeed: CGFloat = 310
-        let tvx = cos(facing) * inputForward * targetSpeed
-        let tvy = sin(facing) * inputForward * targetSpeed
-        smoothVX += (tvx - smoothVX) * 0.22
-        smoothVY += (tvy - smoothVY) * 0.22
-        player.physicsBody?.velocity = CGVector(dx: smoothVX, dy: smoothVY)
 
         if rules.shrinksArena {
             arenaScale = max(rules.minArenaScale, arenaScale - 0.000065)
@@ -344,17 +527,8 @@ final class ArenaScene: SKScene {
             coverRoot?.setScale(arenaScale)
         }
 
-        if rules.canFallOff, let arena = arenaNode {
-            let halfW = (size.width * 0.85 * arenaScale) / 2
-            let halfH = (size.height * 0.48 * arenaScale) / 2
-            if abs(player.position.x - arena.position.x) > halfW || abs(player.position.y - arena.position.y) > halfH {
-                player.position = arena.position
-                smoothVX = 0; smoothVY = 0
-                spawnImpactFX(at: player.position)
-            }
-        }
-
-        for i in bots.indices {
+        // Bots move + can fall in box mode
+        for i in bots.indices where bots[i].alive {
             bots[i].facing += CGFloat.random(in: -0.05...0.05)
             let sp: CGFloat = 70 + CGFloat(i) * 8
             bots[i].node.physicsBody?.velocity = CGVector(
@@ -362,25 +536,15 @@ final class ArenaScene: SKScene {
                 dy: sin(bots[i].facing) * sp
             )
             bots[i].node.zRotation = bots[i].facing - .pi / 2
-        }
 
-        // Critically damped-ish camera
-        if let cam = camera {
-            let dist: CGFloat = cameraNear ? 55 : 140
-            let target = CGPoint(
-                x: player.position.x - cos(facing) * dist,
-                y: player.position.y - sin(facing) * dist
-            )
-            camPos.x += (target.x - camPos.x) * 0.16
-            camPos.y += (target.y - camPos.y) * 0.16
-            cam.position = camPos
-            let targetRot = facing - .pi / 2
-            camRot += (targetRot - camRot) * 0.1
-            cam.zRotation = camRot
-        }
-
-        if autoShoot, rules.usesBlaster, abs(inputForward) > 0.2, currentTime - lastFire > 0.48 {
-            fire()
+            if rules.canFallOff, let arena = arenaNode {
+                let halfW = (size.width * 0.85 * arenaScale) / 2
+                let halfH = (size.height * 0.48 * arenaScale) / 2
+                let p = bots[i].node.position
+                if abs(p.x - arena.position.x) > halfW || abs(p.y - arena.position.y) > halfH {
+                    eliminateBot(at: i)
+                }
+            }
         }
     }
 }

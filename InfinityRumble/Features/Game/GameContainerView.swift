@@ -7,7 +7,7 @@ struct GameContainerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var showResult = false
-    @State private var lastDelta = 0
+    @State private var matchResults: MatchResults?
     @State private var botLine = ""
 
     var body: some View {
@@ -33,28 +33,44 @@ struct GameContainerView: View {
         )
         .onAppear {
             holder.configure(from: appState)
+            holder.scene.configureLocalName(appState.profile?.displayName ?? "Du")
+            holder.scene.onMatchEnded = { results in
+                DispatchQueue.main.async {
+                    if let local = results.entries.first(where: { $0.id == "local" }) {
+                        appState.applyPaintReward(local.paintDelta)
+                    }
+                    matchResults = results
+                    showResult = true
+                }
+            }
             let slots = max(2, appState.teamCount * appState.perTeam)
             let session = MatchSession.startWithBots(
                 mode: GameModeID(rawValue: appState.lastMode) ?? .box,
                 totalSlots: slots,
                 humanName: appState.profile?.displayName ?? "You"
             )
-            botLine = session.botNames.isEmpty
-                ? ""
-                : (appState.language == "de"
-                   ? "Bots: \(session.botNames.joined(separator: ", "))"
-                   : "Bots: \(session.botNames.joined(separator: ", "))")
+            botLine = session.botNames.isEmpty ? "" : "Bots: \(session.botNames.joined(separator: ", "))"
             holder.pendingSession = session
         }
         .sheet(isPresented: $showResult) {
-            resultSheet
+            if let results = matchResults {
+                ResultsView(
+                    results: results,
+                    localPaintTotal: appState.paintBuckets,
+                    language: appState.language
+                ) {
+                    showResult = false
+                    dismiss()
+                }
+                .presentationDetents([.medium, .large])
+            }
         }
     }
 
     private var topBar: some View {
         HStack {
             Button {
-                finishDemoMatch()
+                holder.scene.forceEndMatch()
             } label: {
                 Image(systemName: "xmark").frame(width: 44, height: 44)
             }
@@ -71,60 +87,13 @@ struct GameContainerView: View {
         .padding(.top, 8)
     }
 
-    private var resultSheet: some View {
-        VStack(spacing: 16) {
-            Text(appState.language == "de" ? "Match vorbei" : "Match over")
-                .font(.title2.bold())
-            HStack {
-                Image(systemName: "paintbucket.fill").foregroundStyle(.orange)
-                Text(lastDelta >= 0 ? "+\(lastDelta)" : "\(lastDelta)")
-                    .font(.largeTitle.monospacedDigit().bold())
-                    .foregroundStyle(lastDelta >= 0 ? .green : .red)
-            }
-            Text(appState.language == "de"
-                  ? "Farbkübel gesamt: \(appState.paintBuckets)"
-                  : "Total buckets: \(appState.paintBuckets)")
-                .foregroundStyle(.secondary)
-            Button(appState.language == "de" ? "Weiter" : "Done") {
-                showResult = false
-                dismiss()
-            }
-            .buttonStyle(.borderedProminent)
-        }
-        .padding(24)
-        .presentationDetents([.medium])
-    }
-
-    /// Demo: end match with plausible placement so rewards feel real
-    private func finishDemoMatch() {
-        var session = holder.pendingSession ?? MatchSession(
-            mode: GameModeID(rawValue: appState.lastMode) ?? .box,
-            localPlace: 2, teamRank: 2, originalTeamRank: 2, knockoutKing: false, botNames: []
-        )
-        let id = session.mode
-        switch id {
-        case .box:
-            session.localPlace = 1
-            session.knockoutKing = true
-        case .block:
-            session.localPlace = 2
-            session.teamRank = appState.teamCount > 1 ? 1 : nil
-        case .colorFight:
-            session.originalTeamRank = 1
-        }
-        let delta = session.paintDelta()
-        lastDelta = delta
-        appState.applyPaintReward(delta)
-        showResult = true
-    }
-
     private var modeTitle: String {
         GameModeID(rawValue: appState.lastMode)?.displayDE ?? appState.lastMode
     }
     private var rulesHint: String {
         switch GameModeID(rawValue: appState.lastMode) ?? .box {
-        case .box: return appState.language == "de" ? "Schubsen · Fallen · Krone" : "Push · fall · crown"
-        case .block: return appState.language == "de" ? "2 Waffen · Deckung" : "Dual guns · cover"
+        case .box: return appState.language == "de" ? "Schubsen · Fallen = Zerplatzen" : "Push · fall = burst"
+        case .block: return appState.language == "de" ? "Treffer = Zerplatzen · Deckung" : "Hit = burst · cover"
         case .colorFight: return appState.language == "de" ? "Einfärben · fest" : "Paint · fixed"
         }
     }
