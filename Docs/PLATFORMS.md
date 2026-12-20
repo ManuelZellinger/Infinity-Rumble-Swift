@@ -1,22 +1,21 @@
-# Infinity Rumble — Apple Platform Matrix
+# Apple-Ziele (kompatibel)
 
-**Priority:** Apple first, best designs. Android/Windows get the **core game** only (similar neon UI, not system Liquid Glass).
+| Gerät | Target | Grafik / UI |
+|-------|--------|-------------|
+| iPhone | iOS | Liquid Glass API + Neon-Kugeln |
+| iPad | iPadOS | adaptive Breite |
+| Mac | macOS | Touch on Mac, Keyboard, Settings |
+| Apple Watch | watchOS Repo | Crown / Touch |
+| Apple TV | tvOS shell | Focus / Remote |
+| **Vision Pro** | visionOS | `glassBackgroundEffect`, WindowGroup, volumetrisches Fenster-Stub |
+| HomePod | — | nicht sinnvoll für Arena |
 
-| Platform | Status | Input | Notes |
-|----------|--------|-------|-------|
-| **iPhone (iOS)** | Primary | Touch, haptics, Siri | Liquid Glass, adaptive layout |
-| **iPad (iPadOS)** | Primary | Touch, keyboard, trackpad | Wider layout, Stage Manager OK |
-| **Mac (macOS)** | Primary | Mouse, trackpad, keyboard, **Touch on Mac** | Settings scene, window size |
-| **Apple Watch (watchOS)** | Companion | Crown, touch, Action Button | Separate repo `Infinity-Rumble-watchOS` |
-| **Apple TV (tvOS)** | Playable shell | Siri Remote / game controller | Focus engine, no phone joystick |
-| **Apple Vision Pro (visionOS)** | Immersive shell | Gaze, pinch, controller | Window + optional immersive |
-| **HomePod** | ❌ | — | No third-party game UI |
+## Kugel-Look
+- **SwiftUI UI:** echtes `glassEffect` (iOS/macOS/visionOS 26+)
+- **Arena (SpriteKit):** `NeonBallFactory` — Neon-Glow, Specular, chromatischer Rand, Visor-Gesicht (Liquid-Glass-*Look*, weil SpriteKit kein system glassEffect hat)
 
-## Shared core (all playable targets)
-Arena, teams, modes (box/block/colorFight), auto-shoot, tracers, ball face/pattern, neon theme.
-
-## Apple-only polish
-Liquid Glass, App Intents, TipKit, Handoff, Game Center, system haptics, Continuity.
-
-## Android / Windows
-[Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android) — Kivy client, glass **clone**, same QR payload, same play flow. Not required to mirror Siri/Crown/tvOS focus.
+## Flüssigkeit
+- 60 fps Preferred
+- Velocity smoothing
+- Camera damping
+- Physics damping erhöht

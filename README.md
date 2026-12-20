@@ -1,15 +1,15 @@
-# Infinity Rumble — Apple (Hauptprojekt)
+# Infinity Rumble — Apple (max polish)
 
-## Neu
-- **Home-Profil:** Avatar, Name, eigene **ID**, **Farbkübel**-Icon + Zahl
-- **Schießen:** zwei Waffen, Mündungs-FX, **Blockmauern aus Würfeln**
-- **Bots** mit Fake-Namen wenn niemand online
-- **Farbkübel-Belohnung** nach Platz / Team / Box-Krone (siehe Docs/GAME_MODES.md)
-- Matchmaking-Hinweis: ähnliche Kübel-Anzahl
+## Grafik
+- **Neon-Kugeln** mit Glow, Specular, chromatischem Rand (`NeonBallFactory`)
+- UI: **Liquid Glass** via Apple `glassEffect` wo verfügbar, sonst Material + Neon-Rand
+- Arena: Grid, pulsierende Map, Muzzle/Impact-FX, 60 fps, weiche Kamera
 
-## Modi
-| Box | Handschuhe, Fallen, Krone |
-| Schießen | 2 Waffen, Deckung, schrumpft |
-| Farbkampf | fest, einfärben |
+## visionOS / Multi-Device
+Window + `glassBackgroundEffect` · volumetrisches Fenster-Stub · siehe `Docs/PLATFORMS.md`
 
-Watch · Android: separate Repos.
+## Spiel
+Richtungssperre · Autofocus · Auto-Shoot · Box/Schießen/Farbkampf · Bots · Farbkübel
+
+Watch: [Infinity-Rumble-watchOS](https://github.com/ManuelZellinger/Infinity-Rumble-watchOS)  
+Android/Windows: [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android)

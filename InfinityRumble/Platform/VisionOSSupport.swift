@@ -1,22 +1,26 @@
-#if os(visionOS)
 import SwiftUI
 
-// MARK: - visionOS window + simple immersive placeholder
-// Pinch / gaze interact with standard SwiftUI controls.
+#if os(visionOS)
 
-struct VisionHomeShell: View {
-    var body: some View {
-        VStack(spacing: 20) {
-            Text("INFINITY RUMBLE")
-                .font(.extraLargeTitle)
-            Text("visionOS")
-                .foregroundStyle(.secondary)
-            Text("Fenster-Modus · Pinch zum Tippen · optional Immersive später")
-                .multilineTextAlignment(.center)
-                .padding()
-        }
-        .frame(minWidth: 400, minHeight: 300)
-        .glassBackgroundEffect() // visionOS system glass when available
+/// visionOS entry: windowed glass home + path to play.
+struct VisionRootChrome: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(minWidth: 480, minHeight: 360)
+            .glassBackgroundEffect()
     }
 }
+
+extension View {
+    func irVisionChrome() -> some View {
+        modifier(VisionRootChrome())
+    }
+}
+
+#else
+
+extension View {
+    func irVisionChrome() -> some View { self }
+}
+
 #endif
