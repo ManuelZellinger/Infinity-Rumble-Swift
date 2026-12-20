@@ -40,20 +40,20 @@ struct GameContainerView: View {
     }
 
     private var modeTitle: String {
-        GameModeID(rawValue: appState.lastMode) ?.displayDE ?? appState.lastMode.uppercased()
+        GameModeID(rawValue: appState.lastMode)?.displayDE ?? appState.lastMode.uppercased()
     }
     private var rulesHint: String {
         let id = GameModeID(rawValue: appState.lastMode) ?? .box
-        if id.rules.canFallOff { return "Map schrumpft · Fall möglich · Krone = Knockouts" }
-        if id.rules.shrinksArena { return "Map schrumpft · kein Fall" }
-        return "Map fest · Farbkampf"
+        switch id {
+        case .box: return "Schrumpft · Fallen · Handschuhe · Krone"
+        case .block: return "Schrumpft · 2 Waffen · Block-Deckung · Bots"
+        case .colorFight: return "Map fest · Einfärben · Bots"
+        }
     }
 
-    @ViewBuilder
     private var controls: some View {
         HStack(alignment: .bottom) {
             VirtualJoystick(size: max(88, 90 * appState.joystickSize)) { dx, dy in
-                // stick: x = turn, y = forward (direction-locked in scene)
                 holder.scene.setMove(dx: dx, dy: dy)
             }
             Spacer()
@@ -72,7 +72,8 @@ struct GameContainerView: View {
 
     private var primaryIcon: String {
         let id = GameModeID(rawValue: appState.lastMode) ?? .box
-        return id.rules.usesBoxingGloves ? "hand.raised.fill" : "flame.fill"
+        if id.rules.usesBoxingGloves { return "hand.raised.fill" }
+        return "target"
     }
     private var primaryColor: Color {
         let id = GameModeID(rawValue: appState.lastMode) ?? .box

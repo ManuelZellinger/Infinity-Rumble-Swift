@@ -1,9 +1,7 @@
 import SpriteKit
 import QuartzCore
 
-/// 2.5D neon arena — direction-locked roll, mode rules, gloves, crown, autofocus.
 final class ArenaScene: SKScene {
-    // Settings
     var autoFocus = true
     var autoShoot = false
     var tracersEnabled = true
@@ -15,34 +13,45 @@ final class ArenaScene: SKScene {
     private var rules: GameModeRules { mode.rules }
     private var player: SKNode?
     private var ballBody: SKShapeNode?
-    private var leftGlove: SKShapeNode?
-    private var rightGlove: SKShapeNode?
+    private var leftGear: SKNode?
+    private var rightGear: SKNode?
     private var crownNode: SKNode?
-    private var velocity = CGVector.zero
-    private var facing: CGFloat = 0          // radians — only roll this way
-    private var inputForward: CGFloat = 0   // -1...1 throttle along facing
-    private var inputTurn: CGFloat = 0      // turn rate
+    private var coverRoot: SKNode?
+    private var bots: [BotEntity] = []
+    private var facing: CGFloat = 0
+    private var inputForward: CGFloat = 0
+    private var inputTurn: CGFloat = 0
     private var arenaNode: SKShapeNode?
     private var arenaScale: CGFloat = 1
     private var lastFire: TimeInterval = 0
     private var knockouts: [String: Int] = ["local": 0]
     private var crownHolder = "local"
     private var focusBrakeTimer: TimeInterval = 0
+    private var particleCooldown: TimeInterval = 0
+
+    struct BotEntity {
+        let id: String
+        let node: SKNode
+        var facing: CGFloat
+        var buckets: Int
+    }
 
     override func didMove(to view: SKView) {
-        backgroundColor = SKColor(red: 0.01, green: 0.01, blue: 0.04, alpha: 1)
+        backgroundColor = SKColor(red: 0.01, green: 0.01, blue: 0.05, alpha: 1)
         physicsWorld.gravity = .zero
-        physicsWorld.speed = 1
 
         let arena = SKShapeNode(rectOf: CGSize(width: size.width * 0.85, height: size.height * 0.48), cornerRadius: 32)
-        arena.strokeColor = SKColor.cyan.withAlphaComponent(0.85)
+        arena.strokeColor = SKColor.cyan.withAlphaComponent(0.9)
         arena.lineWidth = 4
-        arena.glowWidth = 12
-        arena.fillColor = SKColor(red: 0.05, green: 0.08, blue: 0.18, alpha: 0.35)
+        arena.glowWidth = 14
+        arena.fillColor = SKColor(red: 0.04, green: 0.07, blue: 0.16, alpha: 0.4)
         arena.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        arena.name = "arena"
         addChild(arena)
         arenaNode = arena
+
+        if rules.usesBlockCover {
+            spawnBlockCover(around: arena.position)
+        }
 
         let root = SKNode()
         root.position = arena.position
@@ -50,18 +59,24 @@ final class ArenaScene: SKScene {
         addChild(root)
         player = root
 
-        // 3D-ish ball: layered circles + specular
         let ball = makeBallNode(radius: 26)
         root.addChild(ball)
         ballBody = ball
 
         if rules.usesBoxingGloves {
-            leftGlove = makeGlove(mirrored: false)
-            rightGlove = makeGlove(mirrored: true)
-            leftGlove!.position = CGPoint(x: -28, y: 8)
-            rightGlove!.position = CGPoint(x: 28, y: 8)
-            root.addChild(leftGlove!)
-            root.addChild(rightGlove!)
+            leftGear = makeGlove(mirrored: false)
+            rightGear = makeGlove(mirrored: true)
+            leftGear!.position = CGPoint(x: -28, y: 8)
+            rightGear!.position = CGPoint(x: 28, y: 8)
+            root.addChild(leftGear!)
+            root.addChild(rightGear!)
+        } else if rules.usesDualWeapons {
+            leftGear = makeWeapon(mirrored: false)
+            rightGear = makeWeapon(mirrored: true)
+            leftGear!.position = CGPoint(x: -30, y: 6)
+            rightGear!.position = CGPoint(x: 30, y: 6)
+            root.addChild(leftGear!)
+            root.addChild(rightGear!)
         }
 
         crownNode = makeCrown()
@@ -70,11 +85,11 @@ final class ArenaScene: SKScene {
         root.addChild(crownNode!)
 
         root.physicsBody = SKPhysicsBody(circleOfRadius: 26)
-        root.physicsBody?.allowsRotation = true
         root.physicsBody?.linearDamping = 2.4
         root.physicsBody?.angularDamping = 4
         root.physicsBody?.restitution = 0.35
-        root.physicsBody?.friction = 0.2
+
+        spawnBots(count: 3, near: arena.position)
 
         let cam = SKCameraNode()
         camera = cam
@@ -82,7 +97,60 @@ final class ArenaScene: SKScene {
         cam.position = root.position
     }
 
-    // MARK: - Visual builders (logo-like face + chrome gloves)
+    private func spawnBlockCover(around center: CGPoint) {
+        let root = SKNode()
+        root.name = "cover"
+        addChild(root)
+        coverRoot = root
+        let offsets: [(CGFloat, CGFloat)] = [
+            (-120, 40), (120, -30), (-60, -80), (90, 70), (0, 100), (-140, -50)
+        ]
+        for (ox, oy) in offsets {
+            let stackH = Int.random(in: 2...4)
+            for h in 0..<stackH {
+                let cube = SKShapeNode(rectOf: CGSize(width: 22, height: 22), cornerRadius: 3)
+                cube.fillColor = SKColor(red: 0.25, green: 0.35, blue: 0.55, alpha: 0.95)
+                cube.strokeColor = SKColor.cyan.withAlphaComponent(0.5)
+                cube.lineWidth = 1
+                cube.glowWidth = 2
+                cube.position = CGPoint(x: center.x + ox, y: center.y + oy + CGFloat(h) * 22)
+                cube.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 22, height: 22))
+                cube.physicsBody?.isDynamic = false
+                root.addChild(cube)
+            }
+        }
+    }
+
+    private func spawnBots(count: Int, near center: CGPoint) {
+        let names = BotNames.pick(count: count)
+        for (i, name) in names.enumerated() {
+            let n = SKNode()
+            let ang = CGFloat(i) / CGFloat(count) * .pi * 2
+            n.position = CGPoint(x: center.x + cos(ang) * 100, y: center.y + sin(ang) * 70)
+            let b = makeBallNode(radius: 22)
+            b.fillColor = SKColor(hue: CGFloat(i) / CGFloat(count), saturation: 0.85, brightness: 0.95, alpha: 1)
+            n.addChild(b)
+            let label = SKLabelNode(text: name)
+            label.fontSize = 11
+            label.fontName = "Menlo-Bold"
+            label.position = CGPoint(x: 0, y: 34)
+            label.fontColor = .white
+            n.addChild(label)
+            if rules.usesDualWeapons {
+                let w1 = makeWeapon(mirrored: false); w1.setScale(0.85); w1.position = CGPoint(x: -24, y: 4)
+                let w2 = makeWeapon(mirrored: true); w2.setScale(0.85); w2.position = CGPoint(x: 24, y: 4)
+                n.addChild(w1); n.addChild(w2)
+            } else if rules.usesBoxingGloves {
+                let g1 = makeGlove(mirrored: false); g1.setScale(0.85); g1.position = CGPoint(x: -22, y: 6)
+                let g2 = makeGlove(mirrored: true); g2.setScale(0.85); g2.position = CGPoint(x: 22, y: 6)
+                n.addChild(g1); n.addChild(g2)
+            }
+            n.physicsBody = SKPhysicsBody(circleOfRadius: 22)
+            n.physicsBody?.linearDamping = 2
+            addChild(n)
+            bots.append(BotEntity(id: name, node: n, facing: ang, buckets: Int.random(in: 0...20)))
+        }
+    }
 
     private func makeBallNode(radius: CGFloat) -> SKShapeNode {
         let ball = SKShapeNode(circleOfRadius: radius)
@@ -90,45 +158,27 @@ final class ArenaScene: SKScene {
         ball.strokeColor = SKColor.white.withAlphaComponent(0.9)
         ball.lineWidth = 2
         ball.glowWidth = 16
-
-        // dark visor face (logo style)
         let visor = SKShapeNode(rectOf: CGSize(width: radius * 1.15, height: radius * 0.55), cornerRadius: 6)
         visor.fillColor = SKColor(white: 0.05, alpha: 0.95)
         visor.strokeColor = .clear
         visor.position = CGPoint(x: 0, y: radius * 0.08)
         ball.addChild(visor)
-
-        let eyeL = SKShapeNode(rectOf: CGSize(width: 7, height: 4), cornerRadius: 1)
-        eyeL.fillColor = SKColor.cyan
-        eyeL.glowWidth = 4
-        eyeL.position = CGPoint(x: -8, y: radius * 0.12)
-        ball.addChild(eyeL)
-        let eyeR = SKShapeNode(rectOf: CGSize(width: 7, height: 4), cornerRadius: 1)
-        eyeR.fillColor = SKColor.cyan
-        eyeR.glowWidth = 4
-        eyeR.position = CGPoint(x: 8, y: radius * 0.12)
-        ball.addChild(eyeR)
-
+        for sx in [-8.0, 8.0] {
+            let eye = SKShapeNode(rectOf: CGSize(width: 7, height: 4), cornerRadius: 1)
+            eye.fillColor = .cyan
+            eye.glowWidth = 4
+            eye.position = CGPoint(x: sx, y: Double(radius) * 0.12)
+            ball.addChild(eye)
+        }
         let mouth = SKShapeNode(rectOf: CGSize(width: 10, height: 2), cornerRadius: 1)
         mouth.fillColor = SKColor.white.withAlphaComponent(0.85)
         mouth.position = CGPoint(x: 0, y: -2)
         ball.addChild(mouth)
-
-        // specular highlight (fake 3D)
         let spec = SKShapeNode(ellipseOf: CGSize(width: radius * 0.55, height: radius * 0.28))
         spec.fillColor = SKColor.white.withAlphaComponent(0.35)
         spec.strokeColor = .clear
         spec.position = CGPoint(x: -radius * 0.25, y: radius * 0.35)
         ball.addChild(spec)
-
-        // pattern rings
-        for i in 0..<(patternId % 4 + 1) {
-            let ring = SKShapeNode(circleOfRadius: radius * (0.4 + CGFloat(i) * 0.15))
-            ring.strokeColor = SKColor.white.withAlphaComponent(0.2)
-            ring.lineWidth = 1
-            ring.fillColor = .clear
-            ball.addChild(ring)
-        }
         return ball
     }
 
@@ -138,19 +188,36 @@ final class ArenaScene: SKScene {
         g.strokeColor = SKColor.white.withAlphaComponent(0.8)
         g.lineWidth = 1.5
         g.glowWidth = 8
-        let s = SKShapeNode(ellipseOf: CGSize(width: 8, height: 4))
-        s.fillColor = SKColor.white.withAlphaComponent(0.4)
-        s.strokeColor = .clear
-        s.position = CGPoint(x: mirrored ? 2 : -2, y: 3)
-        g.addChild(s)
         return g
+    }
+
+    /// Dual blaster / gun for shoot mode
+    private func makeWeapon(mirrored: Bool) -> SKNode {
+        let n = SKNode()
+        let body = SKShapeNode(rectOf: CGSize(width: 18, height: 8), cornerRadius: 2)
+        body.fillColor = SKColor(white: 0.2, alpha: 1)
+        body.strokeColor = SKColor.cyan
+        body.lineWidth = 1
+        body.glowWidth = 4
+        n.addChild(body)
+        let barrel = SKShapeNode(rectOf: CGSize(width: 14, height: 4), cornerRadius: 1)
+        barrel.fillColor = SKColor(red: 0.9, green: 0.2, blue: 0.3, alpha: 1)
+        barrel.position = CGPoint(x: mirrored ? 12 : -12, y: 0)
+        barrel.glowWidth = 3
+        n.addChild(barrel)
+        let core = SKShapeNode(circleOfRadius: 3)
+        core.fillColor = .yellow
+        core.glowWidth = 6
+        core.position = CGPoint(x: mirrored ? 6 : -6, y: 0)
+        n.addChild(core)
+        return n
     }
 
     private func makeCrown() -> SKNode {
         let n = SKNode()
         let base = SKShapeNode(rectOf: CGSize(width: 28, height: 8), cornerRadius: 2)
         base.fillColor = SKColor(red: 1, green: 0.75, blue: 0.1, alpha: 1)
-        base.strokeColor = SKColor.orange
+        base.strokeColor = .orange
         base.glowWidth = 4
         n.addChild(base)
         for i in -1...1 {
@@ -163,8 +230,6 @@ final class ArenaScene: SKScene {
         return n
     }
 
-    // MARK: - Input (device-agnostic)
-    /// dx = turn, dy = forward throttle (stick y). Direction-lock: only move along facing.
     func setMove(dx: CGFloat, dy: CGFloat) {
         inputTurn = max(-1, min(1, dx))
         inputForward = max(-1, min(1, dy))
@@ -173,15 +238,20 @@ final class ArenaScene: SKScene {
     func fire() {
         guard rules.usesBlaster, let player else { return }
         let now = CACurrentMediaTime()
-        guard now - lastFire > 0.22 else { return }
+        guard now - lastFire > 0.18 else { return }
         lastFire = now
-        let bullet = SKShapeNode(circleOfRadius: 5)
-        bullet.fillColor = mode == .colorFight ? (ballBody?.fillColor ?? .cyan) : .red
-        bullet.glowWidth = 8
-        bullet.position = player.position
-        addChild(bullet)
-        let dx = cos(facing) * 540, dy = sin(facing) * 540
-        bullet.run(.sequence([.move(by: CGVector(dx: dx, dy: dy), duration: 0.42), .fadeOut(withDuration: 0.08), .removeFromParent()]))
+        // dual muzzle flashes
+        for side in [-1.0, 1.0] as [CGFloat] {
+            let bullet = SKShapeNode(circleOfRadius: 4)
+            bullet.fillColor = mode == .colorFight ? (ballBody?.fillColor ?? .cyan) : .red
+            bullet.glowWidth = 10
+            let ox = cos(facing + .pi / 2) * 12 * side
+            let oy = sin(facing + .pi / 2) * 12 * side
+            bullet.position = CGPoint(x: player.position.x + ox, y: player.position.y + oy)
+            addChild(bullet)
+            let dx = cos(facing) * 560, dy = sin(facing) * 560
+            bullet.run(.sequence([.move(by: CGVector(dx: dx, dy: dy), duration: 0.4), .fadeOut(withDuration: 0.08), .removeFromParent()]))
+        }
         if tracersEnabled {
             let path = CGMutablePath()
             path.move(to: player.position)
@@ -190,30 +260,52 @@ final class ArenaScene: SKScene {
             let end = CGPoint(x: player.position.x + cos(facing) * 210, y: player.position.y + sin(facing) * 210)
             path.addQuadCurve(to: end, control: mid)
             let tr = SKShapeNode(path: path)
-            tr.strokeColor = SKColor.red.withAlphaComponent(0.8)
+            tr.strokeColor = SKColor.red.withAlphaComponent(0.75)
             tr.lineWidth = 3
-            tr.glowWidth = 10
+            tr.glowWidth = 12
             addChild(tr)
-            tr.run(.sequence([.fadeOut(withDuration: 0.32), .removeFromParent()]))
+            tr.run(.sequence([.fadeOut(withDuration: 0.3), .removeFromParent()]))
         }
-        // recoil along -facing
-        player.physicsBody?.applyImpulse(CGVector(dx: -cos(facing) * 10, dy: -sin(facing) * 10))
-        punchGloves()
+        spawnMuzzleFX(at: player.position)
+        player.physicsBody?.applyImpulse(CGVector(dx: -cos(facing) * 8, dy: -sin(facing) * 8))
+        animateWeapons()
     }
 
     func shove() {
         guard rules.usesBoxingGloves, let player else { return }
-        punchGloves()
-        // forward shove impulse
+        animateWeapons()
         player.physicsBody?.applyImpulse(CGVector(dx: cos(facing) * 28, dy: sin(facing) * 28))
         knockouts["local", default: 0] += 1
         updateCrown()
+        spawnImpactFX(at: player.position)
     }
 
-    private func punchGloves() {
-        guard let l = leftGlove, let r = rightGlove else { return }
-        l.run(.sequence([.moveBy(x: -6, y: 10, duration: 0.06), .moveBy(x: 6, y: -10, duration: 0.08)]))
-        r.run(.sequence([.moveBy(x: 6, y: 10, duration: 0.06), .moveBy(x: -6, y: -10, duration: 0.08)]))
+    private func animateWeapons() {
+        leftGear?.run(.sequence([.moveBy(x: -4, y: 8, duration: 0.05), .moveBy(x: 4, y: -8, duration: 0.07)]))
+        rightGear?.run(.sequence([.moveBy(x: 4, y: 8, duration: 0.05), .moveBy(x: -4, y: -8, duration: 0.07)]))
+    }
+
+    private func spawnMuzzleFX(at p: CGPoint) {
+        for _ in 0..<6 {
+            let s = SKShapeNode(circleOfRadius: CGFloat.random(in: 2...5))
+            s.fillColor = SKColor(red: 1, green: CGFloat.random(in: 0.4...0.9), blue: 0.1, alpha: 1)
+            s.glowWidth = 6
+            s.position = p
+            addChild(s)
+            let dx = CGFloat.random(in: -40...40), dy = CGFloat.random(in: -40...40)
+            s.run(.sequence([.group([.moveBy(x: dx, y: dy, duration: 0.25), .fadeOut(withDuration: 0.25)]), .removeFromParent()]))
+        }
+    }
+
+    private func spawnImpactFX(at p: CGPoint) {
+        let ring = SKShapeNode(circleOfRadius: 8)
+        ring.strokeColor = .cyan
+        ring.lineWidth = 3
+        ring.fillColor = .clear
+        ring.glowWidth = 8
+        ring.position = p
+        addChild(ring)
+        ring.run(.sequence([.group([.scale(to: 3, duration: 0.3), .fadeOut(withDuration: 0.3)]), .removeFromParent()]))
     }
 
     private func updateCrown() {
@@ -224,17 +316,11 @@ final class ArenaScene: SKScene {
 
     override func update(_ currentTime: TimeInterval) {
         guard let player else { return }
-
-        // Turn
         facing += inputTurn * 0.09
         player.zRotation = facing - .pi / 2
 
-        // Autofocus: gentle straighten + occasional brake
         if autoFocus {
-            // slight damp on sideways residual
-            if abs(inputTurn) < 0.08 {
-                inputTurn *= 0.92
-            }
+            if abs(inputTurn) < 0.08 { inputTurn *= 0.92 }
             focusBrakeTimer += 1 / 60
             if focusBrakeTimer > 2.5, abs(inputForward) > 0.5 {
                 inputForward *= 0.85
@@ -242,35 +328,36 @@ final class ArenaScene: SKScene {
             }
         }
 
-        // Direction-locked velocity: only along facing
         let speed: CGFloat = 300
-        let vx = cos(facing) * inputForward * speed
-        let vy = sin(facing) * inputForward * speed
-        player.physicsBody?.velocity = CGVector(dx: vx, dy: vy)
+        player.physicsBody?.velocity = CGVector(dx: cos(facing) * inputForward * speed,
+                                                dy: sin(facing) * inputForward * speed)
 
-        // Arena shrink
         if rules.shrinksArena {
-            let minS = rules.minArenaScale
-            arenaScale = max(minS, arenaScale - 0.00007)
+            arenaScale = max(rules.minArenaScale, arenaScale - 0.00007)
             arenaNode?.xScale = arenaScale
             arenaNode?.yScale = arenaScale
+            coverRoot?.setScale(arenaScale)
         }
 
-        // Fall off (box only)
         if rules.canFallOff, let arena = arenaNode {
             let halfW = (size.width * 0.85 * arenaScale) / 2
             let halfH = (size.height * 0.48 * arenaScale) / 2
-            let dx = abs(player.position.x - arena.position.x)
-            let dy = abs(player.position.y - arena.position.y)
-            if dx > halfW || dy > halfH {
-                player.alpha = 0.3
-                // eliminated — soft respawn edge for solo test
+            if abs(player.position.x - arena.position.x) > halfW || abs(player.position.y - arena.position.y) > halfH {
                 player.position = arena.position
-                player.alpha = 1
             }
         }
 
-        // Camera follows facing
+        // simple bot wander
+        for i in bots.indices {
+            bots[i].facing += CGFloat.random(in: -0.04...0.04)
+            let sp: CGFloat = 80
+            bots[i].node.physicsBody?.velocity = CGVector(
+                dx: cos(bots[i].facing) * sp,
+                dy: sin(bots[i].facing) * sp
+            )
+            bots[i].node.zRotation = bots[i].facing - .pi / 2
+        }
+
         if let cam = camera {
             let dist: CGFloat = cameraNear ? 50 : 130
             let target = CGPoint(x: player.position.x - cos(facing) * dist,
@@ -280,7 +367,7 @@ final class ArenaScene: SKScene {
             cam.zRotation += ((facing - .pi / 2) - cam.zRotation) * 0.08
         }
 
-        if autoShoot, rules.usesBlaster, abs(inputForward) > 0.2, currentTime - lastFire > 0.55 {
+        if autoShoot, rules.usesBlaster, abs(inputForward) > 0.2, currentTime - lastFire > 0.5 {
             fire()
         }
     }

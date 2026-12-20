@@ -5,7 +5,6 @@ struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @Binding var path: NavigationPath
     @Environment(\.horizontalSizeClass) private var hSize
-    @Environment(\.safeAreaInsets) private var safeArea
     @State private var pulse = false
     private let playTip = PlayTip()
 
@@ -13,18 +12,16 @@ struct HomeView: View {
         ZStack {
             NeonBackground(animated: !appState.reduceMotion && appState.particles)
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: 16) {
+                    profileCard
                     titleBlock
                     TipView(playTip)
                         .tipBackground(.ultraThinMaterial)
                     menuButtons
-                    Text(appState.profile?.displayName ?? appState.t("Kein Account", "No account"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.bottom, 12)
                 }
                 .padding(.horizontal, hSize == .compact ? 16 : 28)
-                .padding(.top, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 24)
                 .irAdaptiveWidth()
             }
             .scrollIndicators(.hidden)
@@ -33,23 +30,65 @@ struct HomeView: View {
         .irHandoff(type: IRUserActivity.playType, title: "Infinity Rumble")
     }
 
+    /// Profil: Bild · Name · ID · Farbkübel
+    private var profileCard: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(LinearGradient(colors: [.cyan, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 56, height: 56)
+                Text(avatarLetter)
+                    .font(.title.bold())
+                    .foregroundStyle(.white)
+            }
+            .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 2))
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(appState.profile?.displayName ?? appState.t("Gast", "Guest"))
+                    .font(.headline)
+                    .lineLimit(1)
+                Text("ID \(appState.playerID)")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            // Farbkübel
+            HStack(spacing: 6) {
+                Image(systemName: "paintbucket.fill")
+                    .font(.title3)
+                    .foregroundStyle(
+                        LinearGradient(colors: [.pink, .orange, .yellow], startPoint: .top, endPoint: .bottom)
+                    )
+                Text("\(appState.paintBuckets)")
+                    .font(.title3.weight(.bold).monospacedDigit())
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .irGlass(14)
+        }
+        .padding(14)
+        .irGlass(22)
+    }
+
+    private var avatarLetter: String {
+        let n = appState.profile?.displayName ?? "?"
+        return String(n.prefix(1)).uppercased()
+    }
+
     private var titleBlock: some View {
         VStack(spacing: 6) {
             Text("INFINITY")
-                .font(.system(size: hSize == .compact ? 36 : 44, weight: .black, design: .rounded))
+                .font(.system(size: hSize == .compact ? 34 : 42, weight: .black, design: .rounded))
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
                 .foregroundStyle(LinearGradient(colors: [.cyan, .purple, .pink], startPoint: .leading, endPoint: .trailing))
             Text("RUMBLE")
-                .font(.system(size: hSize == .compact ? 24 : 28, weight: .bold, design: .rounded))
+                .font(.system(size: hSize == .compact ? 22 : 26, weight: .bold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.92))
-            Text(hSize == .compact ? "iPhone" : "iPad · Mac · Touch")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 16)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity)
-        .irGlass(hSize == .compact ? 24 : 28)
+        .irGlass(hSize == .compact ? 22 : 26)
         .scaleEffect(pulse && !appState.reduceMotion ? 1.015 : 1)
         .onAppear {
             guard !appState.reduceMotion else { return }
@@ -96,16 +135,5 @@ struct HomeButton: View {
         .buttonStyle(.plain)
         .irGlass(20)
         .irTouchTarget(48)
-    }
-}
-
-// Safe area helper for older toolchains
-private struct SafeAreaInsetsKey: EnvironmentKey {
-    static let defaultValue = EdgeInsets()
-}
-extension EnvironmentValues {
-    var safeAreaInsets: EdgeInsets {
-        get { self[SafeAreaInsetsKey.self] }
-        set { self[SafeAreaInsetsKey.self] = newValue }
     }
 }

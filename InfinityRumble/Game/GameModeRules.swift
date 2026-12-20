@@ -1,9 +1,9 @@
 import Foundation
 
 enum GameModeID: String, CaseIterable, Codable {
-    case box          // schubsen, schrumpfen, fallen
-    case block        // schießen, schrumpfen, kein Fall
-    case colorFight   // einfärben, feste Map, kein Fall
+    case box
+    case block
+    case colorFight
 }
 
 struct GameModeRules {
@@ -14,16 +14,12 @@ struct GameModeRules {
         case .colorFight: return false
         }
     }
-    var canFallOff: Bool {
-        switch id {
-        case .box: return true
-        case .block, .colorFight: return false
-        }
-    }
+    var canFallOff: Bool { id == .box }
     var usesBoxingGloves: Bool { id == .box }
+    var usesDualWeapons: Bool { id == .block }
     var usesBlaster: Bool { id == .block || id == .colorFight }
+    var usesBlockCover: Bool { id == .block }
     var crownByKnockouts: Bool { id == .box }
-    /// Minimum arena scale relative to ball diameter (~1.0 = ball-sized)
     var minArenaScale: CGFloat { id == .colorFight ? 1.0 : 0.12 }
     var colorFightDuration: TimeInterval { 120 }
 }
