@@ -1,28 +1,8 @@
-# RealityKit = echtes 3D
+# Vision Pro 3D — separates Repo
 
-## Kurzantwort
-**Nein** — man kann SpriteKit nicht in RealityKit „umbenennen“.  
-**Ja** — die Arena ist als RealityKit-Modul neu gebaut:  
-`InfinityRumble/Reality3D/RealityArenaGame.swift`
+**Volle RealityKit-Arena inkl. Hände, Blöcke, Tutorial:**  
+https://github.com/ManuelZellinger/Infinity-Rumble-Vision
 
-## visionOS
-```swift
-ImmersiveSpace(id: "Arena") {
-    RealityArenaView()
-}
-.immersionStyle(selection: .constant(.mixed), in: .mixed, .full)
-```
+Dieses Repo (**Swift**) = iPhone/iPad **2,5D** + Economy/Shop/Cross-Play.
 
-Kopf-Tracking: `ARKitSession` + `WorldTrackingProvider`  
-→ `game.setFacing(forwardFromHead)`
-
-## iOS
-`RealityArenaView()` in den Play-Flow einhängen (RealityView).
-
-## Physik
-- `PhysicsBodyComponent` dynamic spheres
-- `PhysicsMotionComponent` velocity
-- Floor static collider
-- fire() / shove() Impulse
-
-Shop, Pass, Quests, WebSocket bleiben SwiftUI — nur die Arena ist 3D.
+Nicht zwei parallele 3D-Implementierungen pflegen.
