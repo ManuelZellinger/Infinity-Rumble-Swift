@@ -22,8 +22,15 @@ struct GlassCard<Content: View>: View {
     }
 }
 
+struct ScalePressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 1.04 : 1.0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
 extension View {
-    /// Multi-layer liquid glass: refraction rim, specular, soft depth.
     func irGlass(_ radius: CGFloat = 18) -> some View {
         modifier(IRLiquidGlassModifier(radius: radius))
     }
@@ -34,7 +41,7 @@ extension View {
 
     func irAdaptiveWidth() -> some View {
         frame(maxWidth: 720)
-        .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity)
     }
 }
 
@@ -42,35 +49,48 @@ struct IRLiquidGlassModifier: ViewModifier {
     var radius: CGFloat
     @EnvironmentObject private var appState: AppState
 
+    private var edgeOpacity: Double {
+        switch appState.glassVariant {
+        case IRGlassPreset.clear.rawValue: return 0.35
+        case IRGlassPreset.interactive.rawValue: return 0.7
+        default: return 0.55
+        }
+    }
+
+    private var materialOpacity: Double {
+        switch appState.glassVariant {
+        case IRGlassPreset.clear.rawValue: return 0.55
+        default: return 1.0
+        }
+    }
+
     func body(content: Content) -> some View {
         content
             .background {
                 ZStack {
-                    // Base blur plate
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .fill(.ultraThinMaterial)
-                    // Chromatic edge (light refraction hint)
+                        .opacity(materialOpacity)
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    Color.cyan.opacity(0.55),
-                                    Color.white.opacity(0.35),
-                                    Color.purple.opacity(0.45),
-                                    Color.pink.opacity(0.25)
+                                    Color.cyan.opacity(edgeOpacity),
+                                    Color.white.opacity(0.4),
+                                    Color.purple.opacity(edgeOpacity * 0.85),
+                                    Color.pink.opacity(0.3)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: 1.2
+                            lineWidth: 1.25
                         )
-                    // Specular highlight band
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color.white.opacity(0.22),
-                                    Color.white.opacity(0.04),
+                                    Color.white.opacity(0.28),
+                                    Color.white.opacity(0.06),
                                     Color.clear
                                 ],
                                 startPoint: .top,
@@ -78,24 +98,19 @@ struct IRLiquidGlassModifier: ViewModifier {
                             )
                         )
                         .padding(1)
+                    // Bottom refraction tint
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.clear, Color.cyan.opacity(0.06)],
+                                startPoint: .center,
+                                endPoint: .bottom
+                            )
+                        )
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
-            .shadow(color: .cyan.opacity(0.08), radius: 2, y: 0)
+            .shadow(color: .black.opacity(0.3), radius: 14, y: 7)
+            .shadow(color: .cyan.opacity(0.1), radius: 3, y: 0)
     }
 }
-
-#if os(iOS) || os(macOS) || os(tvOS)
-struct GlassEffectContainerIfAvailable<Content: View>: View {
-    var spacing: CGFloat = 24
-    @ViewBuilder var content: () -> Content
-    var body: some View { content() }
-}
-#else
-struct GlassEffectContainerIfAvailable<Content: View>: View {
-    var spacing: CGFloat = 24
-    @ViewBuilder var content: () -> Content
-    var body: some View { content() }
-}
-#endif

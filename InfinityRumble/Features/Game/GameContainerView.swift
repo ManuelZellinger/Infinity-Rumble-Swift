@@ -32,12 +32,19 @@ struct GameContainerView: View {
             onFire: { primaryAction() }
         )
         .onAppear {
+            if appState.soundEffects {
+                SpatialAudioEngine.shared.start()
+            }
             holder.configure(from: appState)
             holder.scene.configureLocalName(appState.profile?.displayName ?? "Du")
             holder.scene.onMatchEnded = { results in
                 DispatchQueue.main.async {
                     if let local = results.entries.first(where: { $0.id == "local" }) {
                         appState.applyPaintReward(local.paintDelta)
+                        if appState.soundEffects {
+                            let win = local.place == 1
+                            SpatialAudioEngine.shared.play(win ? .victory : .defeat)
+                        }
                     }
                     matchResults = results
                     showResult = true
@@ -88,8 +95,10 @@ struct GameContainerView: View {
     }
 
     private var modeTitle: String {
-        GameModeID(rawValue: appState.lastMode)?.displayDE ?? appState.lastMode
+        let id = GameModeID(rawValue: appState.lastMode) ?? .box
+        return id.title(appState.language == "de")
     }
+
     private var rulesHint: String {
         switch GameModeID(rawValue: appState.lastMode) ?? .box {
         case .box: return appState.language == "de" ? "Schubsen · Fallen = Zerplatzen" : "Push · fall = burst"
@@ -123,10 +132,16 @@ struct GameContainerView: View {
     private var primaryColor: Color {
         (GameModeID(rawValue: appState.lastMode) ?? .box).rules.usesBoxingGloves ? .cyan : .red
     }
+
     private func primaryAction() {
         let id = GameModeID(rawValue: appState.lastMode) ?? .box
-        if id.rules.usesBoxingGloves { holder.scene.shove() }
-        else { holder.scene.fire() }
+        if id.rules.usesBoxingGloves {
+            holder.scene.shove()
+            if appState.soundEffects { SpatialAudioEngine.shared.play(.punch, xMeters: 0, zMeters: -0.2) }
+        } else {
+            holder.scene.fire()
+            if appState.soundEffects { SpatialAudioEngine.shared.play(.blaster, xMeters: 0.05, zMeters: -0.35) }
+        }
         Haptics.light()
     }
 }

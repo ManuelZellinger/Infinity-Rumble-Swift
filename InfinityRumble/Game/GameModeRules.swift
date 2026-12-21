@@ -3,6 +3,14 @@ import Foundation
 enum GameModeID: String, CaseIterable, Codable {
     case box, block, colorFight
 
+    func title(_ de: Bool) -> String {
+        switch self {
+        case .box: return de ? "Box" : "Box"
+        case .block: return de ? "Schießen" : "Shoot"
+        case .colorFight: return de ? "Farbe" : "Paint"
+        }
+    }
+
     var rules: GameModeRules {
         switch self {
         case .box:
