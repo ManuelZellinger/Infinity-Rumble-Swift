@@ -7,7 +7,9 @@ enum AppScreen: Hashable {
 
 struct RootView: View {
     @EnvironmentObject private var appState: AppState
+    @AppStorage("tutorialDone") private var tutorialDone = false
     @State private var path = NavigationPath()
+    @State private var showTutorial = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -33,6 +35,14 @@ struct RootView: View {
         .tint(appState.accent)
         .onAppear {
             if !appState.integrityOK() { appState.reseal() }
+            if !tutorialDone { showTutorial = true }
+        }
+        .sheet(isPresented: $showTutorial) {
+            TutorialView {
+                showTutorial = false
+            }
+            .environmentObject(appState)
+            .presentationDetents([.medium, .large])
         }
     }
 }
