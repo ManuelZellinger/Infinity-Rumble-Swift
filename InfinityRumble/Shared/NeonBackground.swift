@@ -1,43 +1,38 @@
 import SwiftUI
 
-/// Lightweight neon ambient — fewer blobs when static, capped cost when animated.
+/// Home-only flowing neon — reduces motion respects accessibility.
 struct NeonBackground: View {
-    var animated: Bool
+    var animated: Bool = true
+    @State private var phase: CGFloat = 0
 
     var body: some View {
         ZStack {
-            Color.black
+            Color.black.ignoresSafeArea()
             if animated {
-                TimelineView(.animation(minimumInterval: 1 / 20, paused: false)) { timeline in
-                    let t = timeline.date.timeIntervalSinceReferenceDate
+                TimelineView(.animation(minimumInterval: 1 / 60)) { timeline in
                     Canvas { ctx, size in
-                        let palette: [Color] = [.cyan, .purple, .pink, .blue, .mint]
-                        // 12 blobs instead of 24 — faster
-                        for i in 0..<12 {
-                            let x = size.width * CGFloat(0.08 + 0.84 * abs(sin(t * 0.11 + Double(i) * 0.55)))
-                            let y = size.height * CGFloat(0.06 + 0.88 * abs(cos(t * 0.09 + Double(i) * 0.71)))
-                            let r = 28 + CGFloat(i % 5) * 14
-                            ctx.fill(
-                                Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                                with: .color(palette[i % palette.count].opacity(0.14))
-                            )
+                        let t = timeline.date.timeIntervalSinceReferenceDate
+                        for i in 0..<7 {
+                            let fi = CGFloat(i)
+                            let x = size.width * (0.15 + 0.12 * fi + 0.08 * sin(t * 0.4 + fi))
+                            let y = size.height * (0.2 + 0.1 * cos(t * 0.35 + fi * 0.7))
+                            let r = 90 + 40 * sin(t * 0.5 + fi)
+                            let col: Color = [Color.cyan, .purple, .pink, .blue, .mint, .indigo, .orange][i % 7]
+                            let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
+                            ctx.fill(Path(ellipseIn: rect), with: .color(col.opacity(0.14)))
                         }
                     }
-                    .blur(radius: 24)
+                    .blur(radius: 36)
+                    .ignoresSafeArea()
                 }
             } else {
-                // Static gradient — zero continuous work
                 LinearGradient(
-                    colors: [
-                        Color.cyan.opacity(0.12),
-                        Color.black,
-                        Color.purple.opacity(0.14)
-                    ],
+                    colors: [Color.cyan.opacity(0.15), Color.purple.opacity(0.12), .black],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                .ignoresSafeArea()
             }
         }
-        .ignoresSafeArea()
     }
 }
