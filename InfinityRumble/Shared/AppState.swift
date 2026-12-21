@@ -6,7 +6,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     func label(_ de: Bool) -> String {
         switch self {
-        case .system: return de ? "System" : "System"
+        case .system: return "System"
         case .light: return de ? "Hell" : "Light"
         case .dark: return de ? "Dunkel" : "Dark"
         }
@@ -38,7 +38,6 @@ struct FriendEntry: Codable, Identifiable, Equatable {
 
 @MainActor
 final class AppState: ObservableObject {
-    // Settings
     @Published var language: String
     @Published var theme: AppTheme
     @Published var glassVariant: String
@@ -54,18 +53,25 @@ final class AppState: ObservableObject {
     @Published var serverURL: String
     @Published var accent: Color = .cyan
 
-    // Profile / social
     @Published var profile: PlayerProfile?
     @Published var friends: [FriendEntry]
 
-    // Match setup
     @Published var lastMode: String
     @Published var teamCount: Int
     @Published var perTeam: Int
 
-    // Economy (persisted via UserDefaults keys in extensions)
-    @Published var paintBuckets: Int
-    @Published var coins: Int
+    /// Paint buckets (Kübel) — chests derived in Economy extension
+    @Published var paintBuckets: Int {
+        didSet { UserDefaults.standard.set(paintBuckets, forKey: "paintBuckets") }
+    }
+
+    var playerID: String {
+        profile?.playerId ?? UserDefaults.standard.string(forKey: "anonPlayerId") ?? {
+            let id = UUID().uuidString
+            UserDefaults.standard.set(id, forKey: "anonPlayerId")
+            return id
+        }()
+    }
 
     private let ud = UserDefaults.standard
 
@@ -84,10 +90,9 @@ final class AppState: ObservableObject {
         backgroundMusic = ud.object(forKey: "backgroundMusic") as? Bool ?? false
         serverURL = ud.string(forKey: "serverURL") ?? "ws://127.0.0.1:8765"
         lastMode = ud.string(forKey: "lastMode") ?? GameModeID.box.rawValue
-        teamCount = ud.object(forKey: "teamCount") as? Int ?? 2
-        perTeam = ud.object(forKey: "perTeam") as? Int ?? 1
+        teamCount = max(1, ud.object(forKey: "teamCount") as? Int ?? 2)
+        perTeam = max(1, ud.object(forKey: "perTeam") as? Int ?? 1)
         paintBuckets = ud.object(forKey: "paintBuckets") as? Int ?? 0
-        coins = ud.object(forKey: "coins") as? Int ?? 100
 
         if let data = ud.data(forKey: "profile"),
            let p = try? JSONDecoder().decode(PlayerProfile.self, from: data) {
@@ -121,7 +126,6 @@ final class AppState: ObservableObject {
         ud.set(teamCount, forKey: "teamCount")
         ud.set(perTeam, forKey: "perTeam")
         ud.set(paintBuckets, forKey: "paintBuckets")
-        ud.set(coins, forKey: "coins")
         if let profile, let data = try? JSONEncoder().encode(profile) {
             ud.set(data, forKey: "profile")
         }
@@ -129,6 +133,7 @@ final class AppState: ObservableObject {
             ud.set(data, forKey: "friends")
         }
         reseal()
+        objectWillChange.send()
     }
 
     func saveProfile(_ p: PlayerProfile) {
@@ -137,21 +142,13 @@ final class AppState: ObservableObject {
     }
 
     func addFriend(name: String) {
-        let id = UUID().uuidString
-        friends.append(FriendEntry(id: id, name: name, selected: false))
+        friends.append(FriendEntry(id: UUID().uuidString, name: name, selected: false))
         persistSettings()
     }
 
     func applyPaintReward(_ delta: Int) {
         paintBuckets = max(0, paintBuckets + delta)
-        // Chests every 10 / 100
-        if delta > 0 {
-            let before = paintBuckets - delta
-            let stars = paintBuckets / 10 - before / 10
-            let bigs = paintBuckets / 100 - before / 100
-            if stars > 0 { starChests += stars }
-            if bigs > 0 { bigChests += bigs }
-        }
+        afterBucketsChanged()
         persistSettings()
     }
 
