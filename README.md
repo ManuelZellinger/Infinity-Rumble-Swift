@@ -1,21 +1,20 @@
-# Infinity Rumble — Apple (2,5D)
+# Infinity Rumble — Apple 1.0
 
-SpriteKit-Arena · SwiftUI · Shop/Pass · Cross-Play
+Neon Arena · 2,5D SpriteKit · Shop · Spatial Audio · Cross-Play
 
-| Plattform | Dieses Repo |
-|-----------|-------------|
-| iPhone / iPad | ✅ 2,5D Arena |
-| Mac | ✅ Touch + Tastatur |
-| tvOS | ✅ Focus/Remote |
-| watchOS | separates Repo (Companion) |
-| **Vision Pro 3D** | **[Infinity-Rumble-Vision](https://github.com/ManuelZellinger/Infinity-Rumble-Vision)** |
+**Release-Checkliste:** `Docs/RELEASE.md`
+
+| Plattform | Repo / ZIP |
+|-----------|------------|
+| iPhone iPad Mac TV | **dieses Repo** |
+| Vision Pro 3D | [Infinity-Rumble-Vision](https://github.com/ManuelZellinger/Infinity-Rumble-Vision) |
+| Watch | [Infinity-Rumble-watchOS](https://github.com/ManuelZellinger/Infinity-Rumble-watchOS) |
+| Android Windows | [Infinity-Rumble-Android](https://github.com/ManuelZellinger/Infinity-Rumble-Android) |
+| Browser | [Infinity-Rumble-Web](https://github.com/ManuelZellinger/Infinity-Rumble-Web) |
 
 ## Modi
-- **Box** — schrumpfen, fallen, Handschuhe, Krone
-- **Schießen** — schrumpfen, Waffen, Block-Deckung, kein Fall
-- **Farbe** — feste Map, 120s, Einfärben
+- **Box** — schrumpfen, fallen, Handschuhe
+- **Schießen** — schrumpfen, Waffen, Block-Deckung
+- **Farbe** — 120s Einfärben
 
-## Effizient gehalten
-- Kein RealityKit-Duplikat hier
-- Economy/Shop modular
-- WebSocket Cross-Play wie Android/Web
+Audio: Mono-WAVs nach `Audio/Mono/` (siehe Audio-ZIP).
