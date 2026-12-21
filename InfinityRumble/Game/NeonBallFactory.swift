@@ -1,6 +1,6 @@
 import SpriteKit
 
-/// Neon chrome ball closer to title art: glass shell, specular, gloves, crown.
+/// Liquid glass sphere: multi-zone transparent tints, refraction layers, neon rim.
 enum NeonBallFactory {
 
     static func make(
@@ -14,12 +14,11 @@ enum NeonBallFactory {
         let root = SKNode()
         root.name = "neonBall"
 
-        // Soft contact shadow
-        let shadow = SKShapeNode(ellipseOf: CGSize(width: radius * 1.7, height: radius * 0.38))
-        shadow.fillColor = SKColor.black.withAlphaComponent(0.45)
+        let shadow = SKShapeNode(ellipseOf: CGSize(width: radius * 1.75, height: radius * 0.36))
+        shadow.fillColor = SKColor.black.withAlphaComponent(0.42)
         shadow.strokeColor = .clear
-        shadow.position = CGPoint(x: 0, y: -radius * 1.08)
-        shadow.zPosition = -3
+        shadow.position = CGPoint(x: 0, y: -radius * 1.1)
+        shadow.zPosition = -4
         shadow.name = "shadow"
         root.addChild(shadow)
 
@@ -27,90 +26,99 @@ enum NeonBallFactory {
         spin.name = "spinBody"
         root.addChild(spin)
 
-        // Outer neon bloom (title-art glow)
-        let bloom = SKShapeNode(circleOfRadius: radius * 1.48)
-        bloom.fillColor = teamColor.withAlphaComponent(0.07)
-        bloom.strokeColor = teamColor.withAlphaComponent(0.35)
+        // Soft outer liquid bloom
+        let bloom = SKShapeNode(circleOfRadius: radius * 1.5)
+        bloom.fillColor = teamColor.withAlphaComponent(0.06)
+        bloom.strokeColor = teamColor.withAlphaComponent(0.28)
         bloom.lineWidth = 1
-        bloom.glowWidth = 36
+        bloom.glowWidth = 40
         bloom.name = "bloom"
         spin.addChild(bloom)
 
-        let halo = SKShapeNode(circleOfRadius: radius * 1.28)
-        halo.fillColor = teamColor.withAlphaComponent(0.12)
-        halo.strokeColor = teamColor.withAlphaComponent(0.7)
-        halo.lineWidth = 2.8
-        halo.glowWidth = 20
-        halo.name = "halo"
-        spin.addChild(halo)
-
-        // Core body — solid team color (single color rule)
+        // Main glass body — mostly transparent with team tint
         let body = SKShapeNode(circleOfRadius: radius)
-        body.fillColor = teamColor
-        body.strokeColor = SKColor.white.withAlphaComponent(0.55)
-        body.lineWidth = 1.5
-        body.glowWidth = 8
+        body.fillColor = teamColor.withAlphaComponent(0.55)
+        body.strokeColor = SKColor.white.withAlphaComponent(0.5)
+        body.lineWidth = 1.6
+        body.glowWidth = 10
         body.name = "body"
         spin.addChild(body)
 
-        // Chrome / glass multilayer (refraction simulation)
-        let glassOuter = SKShapeNode(circleOfRadius: radius * 0.97)
-        glassOuter.fillColor = SKColor.white.withAlphaComponent(0.06)
-        glassOuter.strokeColor = SKColor.white.withAlphaComponent(0.35)
-        glassOuter.lineWidth = 1.4
-        glassOuter.name = "glassOuter"
-        spin.addChild(glassOuter)
+        // Liquid zones: different transparent tints around the sphere
+        let zones: [(CGPoint, CGFloat, SKColor)] = [
+            (CGPoint(x: -radius * 0.35, y: radius * 0.25), radius * 0.55, teamColor.withAlphaComponent(0.28)),
+            (CGPoint(x: radius * 0.4, y: -radius * 0.15), radius * 0.48, SKColor.cyan.withAlphaComponent(0.18)),
+            (CGPoint(x: 0, y: -radius * 0.4), radius * 0.42, teamColor.withAlphaComponent(0.22)),
+            (CGPoint(x: radius * 0.15, y: radius * 0.45), radius * 0.35, SKColor.white.withAlphaComponent(0.12)),
+            (CGPoint(x: -radius * 0.2, y: -radius * 0.05), radius * 0.4, SKColor.purple.withAlphaComponent(0.12))
+        ]
+        for (pos, r, col) in zones {
+            let z = SKShapeNode(circleOfRadius: r)
+            z.fillColor = col
+            z.strokeColor = .clear
+            z.position = pos
+            z.alpha = 0.9
+            spin.addChild(z)
+        }
 
-        // Chromatic rim (light dispersion)
-        let chroma = SKShapeNode(circleOfRadius: radius * 0.99)
+        // Glass shell (refraction edge)
+        let shell = SKShapeNode(circleOfRadius: radius * 0.98)
+        shell.fillColor = SKColor.white.withAlphaComponent(0.07)
+        shell.strokeColor = SKColor.white.withAlphaComponent(0.4)
+        shell.lineWidth = 1.5
+        shell.name = "glassShell"
+        spin.addChild(shell)
+
+        // Chromatic rim
+        let chroma = SKShapeNode(circleOfRadius: radius * 1.02)
         chroma.fillColor = .clear
-        chroma.strokeColor = SKColor.cyan.withAlphaComponent(0.25)
-        chroma.lineWidth = 1.0
-        chroma.glowWidth = 4
+        chroma.strokeColor = SKColor.cyan.withAlphaComponent(0.3)
+        chroma.lineWidth = 1.1
+        chroma.glowWidth = 5
         spin.addChild(chroma)
 
-        let glassInner = SKShapeNode(circleOfRadius: radius * 0.78)
-        glassInner.fillColor = SKColor.white.withAlphaComponent(0.05)
-        glassInner.strokeColor = SKColor.white.withAlphaComponent(0.12)
-        glassInner.lineWidth = 0.8
-        spin.addChild(glassInner)
+        // Inner liquid lens
+        let lens = SKShapeNode(circleOfRadius: radius * 0.72)
+        lens.fillColor = SKColor.white.withAlphaComponent(0.06)
+        lens.strokeColor = SKColor.white.withAlphaComponent(0.1)
+        lens.lineWidth = 0.8
+        spin.addChild(lens)
 
-        // Pattern rings
+        // Pattern rings (subtle)
         let rings = max(1, (patternId % 3) + 1)
         for i in 0..<rings {
-            let rr = radius * (0.38 + CGFloat(i) * 0.14)
+            let rr = radius * (0.4 + CGFloat(i) * 0.13)
             let ring = SKShapeNode(circleOfRadius: rr)
-            ring.strokeColor = SKColor.white.withAlphaComponent(0.12)
+            ring.strokeColor = SKColor.white.withAlphaComponent(0.1)
             ring.lineWidth = 1
             ring.fillColor = .clear
             spin.addChild(ring)
         }
 
-        // Primary specular (Fresnel-like highlight)
-        let specMain = SKShapeNode(ellipseOf: CGSize(width: radius * 0.62, height: radius * 0.28))
-        specMain.fillColor = SKColor.white.withAlphaComponent(0.55)
-        specMain.strokeColor = .clear
-        specMain.position = CGPoint(x: -radius * 0.32, y: radius * 0.42)
-        specMain.zRotation = -0.35
-        spin.addChild(specMain)
+        // Specular highlights (wet glass)
+        let spec1 = SKShapeNode(ellipseOf: CGSize(width: radius * 0.55, height: radius * 0.22))
+        spec1.fillColor = SKColor.white.withAlphaComponent(0.55)
+        spec1.strokeColor = .clear
+        spec1.position = CGPoint(x: -radius * 0.3, y: radius * 0.45)
+        spec1.zRotation = -0.4
+        spin.addChild(spec1)
 
-        // Secondary smaller highlight
-        let spec2 = SKShapeNode(ellipseOf: CGSize(width: radius * 0.22, height: radius * 0.12))
-        spec2.fillColor = SKColor.white.withAlphaComponent(0.7)
+        let spec2 = SKShapeNode(ellipseOf: CGSize(width: radius * 0.18, height: radius * 0.1))
+        spec2.fillColor = SKColor.white.withAlphaComponent(0.75)
         spec2.strokeColor = .clear
-        spec2.position = CGPoint(x: -radius * 0.18, y: radius * 0.55)
+        spec2.position = CGPoint(x: -radius * 0.15, y: radius * 0.58)
         spin.addChild(spec2)
 
-        // Bottom light bounce
-        let bounce = SKShapeNode(ellipseOf: CGSize(width: radius * 0.7, height: radius * 0.2))
-        bounce.fillColor = teamColor.withAlphaComponent(0.25)
-        bounce.strokeColor = .clear
-        bounce.position = CGPoint(x: 0, y: -radius * 0.55)
-        spin.addChild(bounce)
+        // Bottom caustic
+        let caustic = SKShapeNode(ellipseOf: CGSize(width: radius * 0.65, height: radius * 0.18))
+        caustic.fillColor = teamColor.withAlphaComponent(0.2)
+        caustic.strokeColor = .clear
+        caustic.position = CGPoint(x: radius * 0.05, y: -radius * 0.55)
+        spin.addChild(caustic)
 
         let face = makeFace(radius: radius, faceId: faceId, angry: angry, style: emoteStyle)
         face.name = "faceBillboard"
-        face.zPosition = 5
+        face.zPosition = 6
         root.addChild(face)
 
         return root
@@ -118,21 +126,18 @@ enum NeonBallFactory {
 
     static func makeFace(radius: CGFloat, faceId: Int, angry: Bool, style: String) -> SKNode {
         let face = SKNode()
-
-        // Dark visor band like title art
-        let visor = SKShapeNode(rectOf: CGSize(width: radius * 1.28, height: radius * 0.48), cornerRadius: radius * 0.18)
-        visor.fillColor = SKColor(white: 0.02, alpha: 0.92)
-        visor.strokeColor = SKColor.white.withAlphaComponent(0.15)
+        let visor = SKShapeNode(rectOf: CGSize(width: radius * 1.26, height: radius * 0.46), cornerRadius: radius * 0.16)
+        visor.fillColor = SKColor(white: 0.02, alpha: 0.88)
+        visor.strokeColor = SKColor.white.withAlphaComponent(0.18)
         visor.lineWidth = 1
-        visor.position = CGPoint(x: 0, y: radius * 0.06)
+        visor.position = CGPoint(x: 0, y: radius * 0.05)
         visor.name = "visor"
         face.addChild(visor)
 
-        // Visor glass shine
-        let visorSpec = SKShapeNode(rectOf: CGSize(width: radius * 1.1, height: radius * 0.12), cornerRadius: 2)
-        visorSpec.fillColor = SKColor.white.withAlphaComponent(0.12)
+        let visorSpec = SKShapeNode(rectOf: CGSize(width: radius * 1.05, height: radius * 0.1), cornerRadius: 2)
+        visorSpec.fillColor = SKColor.white.withAlphaComponent(0.14)
         visorSpec.strokeColor = .clear
-        visorSpec.position = CGPoint(x: 0, y: radius * 0.18)
+        visorSpec.position = CGPoint(x: 0, y: radius * 0.16)
         face.addChild(visorSpec)
 
         let eyeY = radius * 0.1
@@ -217,46 +222,38 @@ enum NeonBallFactory {
         guard let spin = ballRoot.childNode(withName: "spinBody") else { return }
         let dist = hypot(dx, dy)
         guard dist > 0.01 else { return }
-        let angle = dist / max(radius, 1)
-        spin.zRotation -= angle * (dx >= 0 ? 1 : -1)
+        spin.zRotation -= (dist / max(radius, 1)) * (dx >= 0 ? 1 : -1)
     }
 
     static func pulseHalo(_ node: SKNode) {
         guard let spin = node.childNode(withName: "spinBody") else { return }
-        if let halo = spin.childNode(withName: "halo") {
-            halo.run(.repeatForever(.sequence([
-                .group([.scale(to: 1.12, duration: 1.1), .fadeAlpha(to: 0.5, duration: 1.1)]),
-                .group([.scale(to: 1.0, duration: 1.1), .fadeAlpha(to: 1.0, duration: 1.1)])
-            ])))
-        }
         if let bloom = spin.childNode(withName: "bloom") {
             bloom.run(.repeatForever(.sequence([
-                .fadeAlpha(to: 0.5, duration: 1.4),
-                .fadeAlpha(to: 1.0, duration: 1.4)
+                .fadeAlpha(to: 0.45, duration: 1.3),
+                .fadeAlpha(to: 1.0, duration: 1.3)
             ])))
         }
     }
 
     static func idleBob(_ node: SKNode) {
         node.run(.repeatForever(.sequence([
-            .moveBy(x: 0, y: 2.5, duration: 1.1),
-            .moveBy(x: 0, y: -2.5, duration: 1.1)
+            .moveBy(x: 0, y: 2.2, duration: 1.15),
+            .moveBy(x: 0, y: -2.2, duration: 1.15)
         ])), withKey: "bob")
     }
 
-    /// Boxing gloves — bright neon blue like title art
     static func makeGlove(mirrored: Bool, scale: CGFloat = 1) -> SKNode {
         let n = SKNode()
         n.setScale(scale)
         let fist = SKShapeNode(circleOfRadius: 13)
-        fist.fillColor = SKColor(red: 0.12, green: 0.55, blue: 1.0, alpha: 1)
+        fist.fillColor = SKColor(red: 0.12, green: 0.55, blue: 1.0, alpha: 0.92)
         fist.strokeColor = SKColor.white.withAlphaComponent(0.95)
         fist.lineWidth = 2
         fist.glowWidth = 16
         n.addChild(fist)
         let shell = SKShapeNode(circleOfRadius: 11)
-        shell.fillColor = SKColor.white.withAlphaComponent(0.12)
-        shell.strokeColor = SKColor.cyan.withAlphaComponent(0.5)
+        shell.fillColor = SKColor.white.withAlphaComponent(0.15)
+        shell.strokeColor = SKColor.cyan.withAlphaComponent(0.45)
         shell.lineWidth = 1
         n.addChild(shell)
         let spec = SKShapeNode(ellipseOf: CGSize(width: 11, height: 5))
@@ -267,7 +264,6 @@ enum NeonBallFactory {
         return n
     }
 
-    /// Golden crown matching title art
     static func makeCrown() -> SKNode {
         let n = SKNode()
         n.name = "crown"
@@ -280,12 +276,10 @@ enum NeonBallFactory {
         for i in -1...1 {
             let peak = SKShapeNode(circleOfRadius: i == 0 ? 4.5 : 3.4)
             peak.fillColor = SKColor(red: 1.0, green: 0.9, blue: 0.3, alpha: 1)
-            peak.strokeColor = SKColor.orange.withAlphaComponent(0.8)
             peak.position = CGPoint(x: CGFloat(i) * 11, y: 12 + (i == 0 ? 3 : 0))
             peak.glowWidth = 7
             n.addChild(peak)
         }
-        // Jewel
         let gem = SKShapeNode(circleOfRadius: 2.5)
         gem.fillColor = SKColor.cyan
         gem.glowWidth = 6
